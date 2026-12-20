@@ -24,7 +24,7 @@ Double-click `index.html`. Progress is stored in `localStorage` under the key
 **Option B - serve it (recommended, and what the preview uses)**
 
 ```bash
-cd ctf-analyst-academy
+# from the repository root
 python3 -m http.server 8000 --bind 0.0.0.0
 # then open http://localhost:8000/
 ```
