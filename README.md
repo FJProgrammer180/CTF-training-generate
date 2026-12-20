@@ -33,7 +33,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 ```bash
 node tools/verify.js    # re-proves every artifact + audits the database (2305 assertions)
-node tools/smoke.js     # drives the real UI headlessly (1415 checks)
+node tools/smoke.js     # drives the real UI headlessly (1430 checks)
 node tools/gen-artifacts.js   # regenerates assets/js/artifacts.js deterministically
 ```
 
@@ -51,7 +51,7 @@ node tools/gen-artifacts.js   # regenerates assets/js/artifacts.js deterministic
 | Badges | **22** |
 | Hints | **3 per challenge** (288 total), with escalating point penalties |
 | Artifact renderers | **21** evidence types |
-| Generated practice items | unlimited, from 7 procedural templates |
+| Generated practice items | unlimited, from 10 procedural templates |
 
 ### Categories
 
@@ -196,7 +196,7 @@ ctf-analyst-academy/
 │       ├── weblab.js              web/sql/xss lab renderers
 │       ├── terminal.js            simulated filesystem + terminal UI
 │       ├── state.js               progress, XP, points, badges, persistence, writeups
-│       ├── generator.js           procedural practice items (7 templates)
+│       ├── generator.js           procedural practice items (10 templates)
 │       ├── app.js                 views, navigation, challenge flow, HUD
 │       └── data/
 │           ├── vfs.js             the fictional disk image + per-challenge views
