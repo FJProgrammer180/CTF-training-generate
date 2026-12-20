@@ -61,7 +61,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $flash = 'unknown action';
     }
 } elseif (($_GET['action'] ?? '') === 'logout') {
-    ctf_logout();
+    // CSRF-protected: a forged link without this session's token is a no-op
+    if (ctf_csrf_check($_GET['csrf'] ?? null)) {
+        ctf_logout();
+    }
     ctf_redirect_here();
 }
 
@@ -90,7 +93,7 @@ if ($user !== null) {
         [
             'name'      => $user,
             'display'   => $display,
-            'logoutUrl' => 'index.php?action=logout',
+            'logoutUrl' => 'index.php?action=logout&csrf=' . rawurlencode(ctf_csrf_token()),
         ],
         JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
     ) . ';</script>';

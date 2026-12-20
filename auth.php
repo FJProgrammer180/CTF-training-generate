@@ -11,8 +11,12 @@
  *   - session id regeneration on every sign-in (session fixation)
  *   - CSRF token issued per session and checked with hash_equals()
  *   - per-session failed-attempt lockout (5 tries -> 30 s lock)
+ *   - per-account tiered lockout (5 fails -> 30 s, 10 -> 5 min, 20 -> 1 h)
+ *     that survives cookie clearing - even the correct password is refused
+ *     while the account is locked
  *   - HttpOnly + SameSite=Lax session cookie (Secure when served over https)
- *   - account store written under an exclusive flock()
+ *   - account store read-modify-written under ONE exclusive flock()
+ *     (atomic - concurrent register/login cannot drop each other's update)
  *
  * Account data lives in data/users.json (git-ignored, deny-listed for web
  * access via data/.htaccess). Set the CTF_AUTH_DATA_DIR environment variable
@@ -87,8 +91,17 @@ function ctf_read_users(): array
         : ['users' => []];
 }
 
-/** Write the account store atomically under an exclusive lock. */
-function ctf_write_users(array $data): bool
+/**
+ * Read-modify-write the account store under ONE exclusive lock.
+ *
+ * The mutator receives the decoded array (['users' => [...]]) and returns
+ * the modified array. Reading and writing inside a single LOCK_EX closes
+ * the race where two concurrent registers could overwrite each other
+ * (lost update). When the mutator returns the array unchanged nothing is
+ * written. Returns the final data on success, false when the file cannot
+ * be opened, locked or written.
+ */
+function ctf_update_users(callable $mutator)
 {
     $dir = ctf_data_dir();
     if (!is_dir($dir) && !@mkdir($dir, 0770, true)) {
@@ -99,18 +112,32 @@ function ctf_write_users(array $data): bool
     if (!$fh) {
         return false;
     }
-    flock($fh, LOCK_EX);
-    rewind($fh);
-    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-    $ok = false;
-    if ($json !== false) {
-        // truncate after write: the new JSON may be shorter than the old file
-        $ok = fwrite($fh, $json) !== false && ftruncate($fh, strlen($json));
+    if (!flock($fh, LOCK_EX)) {
+        fclose($fh);
+        return false;
+    }
+    $raw = stream_get_contents($fh);
+    $data = json_decode((string) $raw, true);
+    if (!is_array($data) || !isset($data['users']) || !is_array($data['users'])) {
+        $data = ['users' => []];
+    }
+    $before = $data;
+    $data = $mutator($data);
+    $ok = true;
+    if (is_array($data) && $data !== $before) {
+        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        if ($json !== false) {
+            rewind($fh);
+            // truncate after write: the new JSON may be shorter than the old file
+            $ok = fwrite($fh, $json) !== false && ftruncate($fh, strlen($json));
+        } else {
+            $ok = false;
+        }
     }
     fflush($fh);
     flock($fh, LOCK_UN);
     fclose($fh);
-    return $ok;
+    return $ok ? $data : false;
 }
 
 // ── Validation ─────────────────────────────────────────────────────────────
@@ -174,6 +201,56 @@ function ctf_clear_attempts(): void
     $_SESSION['attempts'] = ['n' => 0, 'until' => 0];
 }
 
+// ── Per-account failed-attempt lockout ──────────────────────────────────────
+//
+// Unlike the session counter above, this lives in the account store, so
+// clearing cookies (or logging out) does not reset it. Tiers: 5 fails ->
+// 30 s, 10 -> 5 min, 20 -> 1 h. A successful sign-in resets the counter.
+
+/** Seconds this account is still locked for; 0 when it is not locked. */
+function ctf_account_lock_wait(array $account): int
+{
+    $until = (int) ($account['locked_until'] ?? 0);
+    $now = time();
+    return $until > $now ? $until - $now : 0;
+}
+
+/** Record one failed password attempt against an existing account (atomic). */
+function ctf_record_account_fail(string $username): void
+{
+    ctf_update_users(function (array $data) use ($username) {
+        if (!isset($data['users'][$username]) || !is_array($data['users'][$username])) {
+            return $data; // unknown user: nothing to count (also avoids store spam)
+        }
+        $account = $data['users'][$username];
+        $fails = (int) ($account['fails'] ?? 0) + 1;
+        $account['fails'] = $fails;
+        $account['locked_until'] = $fails >= 20 ? time() + 3600
+            : ($fails >= 10 ? time() + 300
+                : ($fails >= 5 ? time() + 30 : 0));
+        $data['users'][$username] = $account;
+        return $data;
+    });
+}
+
+/** Reset an account's failure counter after a successful sign-in (atomic). */
+function ctf_clear_account_fails(string $username): void
+{
+    ctf_update_users(function (array $data) use ($username) {
+        if (!isset($data['users'][$username]) || !is_array($data['users'][$username])) {
+            return $data;
+        }
+        $account = $data['users'][$username];
+        if ((int) ($account['fails'] ?? 0) === 0 && (int) ($account['locked_until'] ?? 0) === 0) {
+            return $data;
+        }
+        $account['fails'] = 0;
+        $account['locked_until'] = 0;
+        $data['users'][$username] = $account;
+        return $data;
+    });
+}
+
 // ── Session lifecycle ──────────────────────────────────────────────────────
 
 /**
@@ -203,14 +280,17 @@ function ctf_establish_session(string $user, string $display): void
  */
 function ctf_establish_guest_session(): void
 {
-    $data = ctf_read_users();
-    if (!isset($data['users']['guest'])) {
+    // atomic, best-effort: guest entry must work even when data/ is read-only
+    ctf_update_users(function (array $data) {
+        if (isset($data['users']['guest'])) {
+            return $data;
+        }
         $data['users']['guest'] = [
             'guest'   => true,
             'created' => gmdate('c'),
         ];
-        ctf_write_users($data); // best-effort
-    }
+        return $data;
+    });
     $suffix = bin2hex(random_bytes(2));
     ctf_establish_session('guest', 'guest#' . $suffix);
 }
@@ -266,11 +346,24 @@ function ctf_attempt_login(string $username, string $password): array
     $username = strtolower(trim($username));
     $data = ctf_read_users();
     $account = $data['users'][$username] ?? null;
-    if (!is_array($account) || !isset($account['hash']) || !password_verify($password, (string) $account['hash'])) {
+    if (!is_array($account)) {
         ctf_fail_attempt();
         return [false, 'wrong username or password'];
     }
+    // per-account lock: refuses even the correct password while active
+    $wait = ctf_account_lock_wait($account);
+    if ($wait > 0) {
+        return [false, 'too many attempts - wait ' . $wait . ' seconds'];
+    }
+    if (!isset($account['hash']) || !password_verify($password, (string) $account['hash'])) {
+        ctf_fail_attempt();
+        ctf_record_account_fail($username);
+        return [false, 'wrong username or password'];
+    }
     ctf_establish_session($username, $username);
+    if ((int) ($account['fails'] ?? 0) !== 0 || (int) ($account['locked_until'] ?? 0) !== 0) {
+        ctf_clear_account_fails($username);
+    }
     return [true, ''];
 }
 
@@ -297,17 +390,30 @@ function ctf_attempt_register(string $username, string $password, string $confir
     if ($password !== $confirm) {
         return [false, 'passwords do not match'];
     }
-    $data = ctf_read_users();
-    if (isset($data['users'][$username])) {
+    // Hash outside the store lock (bcrypt is deliberately slow), then do the
+    // duplicate check + insert atomically so concurrent registers cannot
+    // both pass the exists check or drop each other's write.
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $duplicate = false;
+    $created = false;
+    $result = ctf_update_users(function (array $data) use ($username, $hash, &$duplicate, &$created) {
+        if (isset($data['users'][$username])) {
+            $duplicate = true;
+            return $data;
+        }
+        $data['users'][$username] = [
+            'hash'    => $hash,
+            'guest'   => false,
+            'created' => gmdate('c'),
+        ];
+        $created = true;
+        return $data;
+    });
+    if ($duplicate) {
         ctf_fail_attempt();
         return [false, 'username already taken'];
     }
-    $data['users'][$username] = [
-        'hash'    => password_hash($password, PASSWORD_DEFAULT),
-        'guest'   => false,
-        'created' => gmdate('c'),
-    ];
-    if (!ctf_write_users($data)) {
+    if ($result === false || !$created) {
         return [false, 'could not write the account store (data/ must be writable)'];
     }
     ctf_establish_session($username, $username);
