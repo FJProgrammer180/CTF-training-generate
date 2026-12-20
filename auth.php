@@ -193,9 +193,24 @@ function ctf_establish_session(string $user, string $display): void
     ctf_clear_attempts();
 }
 
-/** Create a fresh guest session: user "guest", display "guest#xxxx". */
+/**
+ * Create a fresh guest session: user "guest", display "guest#xxxx".
+ *
+ * Mirrors the JS gate's guest account: one bounded marker record named
+ * "guest" is kept in the store (no hash - it can never be signed into).
+ * The write is best-effort: guest entry must work even when data/ is
+ * read-only, so a failed write never blocks the session.
+ */
 function ctf_establish_guest_session(): void
 {
+    $data = ctf_read_users();
+    if (!isset($data['users']['guest'])) {
+        $data['users']['guest'] = [
+            'guest'   => true,
+            'created' => gmdate('c'),
+        ];
+        ctf_write_users($data); // best-effort
+    }
     $suffix = bin2hex(random_bytes(2));
     ctf_establish_session('guest', 'guest#' . $suffix);
 }

@@ -47,6 +47,7 @@ guests) and `window.__CTF_PHP__` handed to `login.js`. Accounts live in
 
 ```bash
 php tools/test-auth.php   # CLI suite: bcrypt store, CSRF, lockout, guest session
+php tools/test-index.php  # integration suite for index.php: gate, PRG, chip injection
 ```
 
 Static hosts and `file://` ignore `index.php` and keep the localStorage gate.
@@ -238,6 +239,7 @@ ctf-analyst-academy/
     ├── verify.js                  independent re-proof of every artifact + DB audit
     ├── smoke.js                   headless UI test through a minimal DOM shim
     ├── test-auth.php              CLI test suite for the PHP auth layer
+    ├── test-index.php             integration suite for the PHP gate (index.php)
     └── domshim.js                 the DOM/localStorage/canvas stub smoke.js runs on
 ```
 
@@ -284,9 +286,10 @@ Rules the verifier enforces:
   produced by `tools/gen-artifacts.js` with a `check` assertion, so `tools/verify.js` can
   re-derive it independently.
 
-After editing data, run `node tools/verify.js && node tools/smoke.js`. If you add or change
-evidence values, edit `tools/gen-artifacts.js` and regenerate - never hand-edit
-`assets/js/artifacts.js`.
+After editing data, run `node tools/verify.js && node tools/smoke.js`. After editing
+`index.php` / `auth.php`, run `php tools/test-auth.php && php tools/test-index.php`. If you
+add or change evidence values, edit `tools/gen-artifacts.js` and regenerate - never
+hand-edit `assets/js/artifacts.js`.
 
 ---
 
