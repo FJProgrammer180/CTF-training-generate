@@ -21,3 +21,6 @@ ctf-analyst-academy/*progress*.json
 ctf-analyst-academy/*.save.json
 # never commit captured evidence or scratch dumps from a lab session
 ctf-analyst-academy/scratch/
+
+# PHP deploy path: account store is runtime data, never source
+data/users.json

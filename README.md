@@ -35,11 +35,27 @@ python3 -m http.server 8000 --bind 0.0.0.0
 # then open http://localhost:8000/
 ```
 
-**Option C - verify the content without a browser**
+**Option C - PHP host (server-side login)**
+
+Upload the repository to any PHP 7.4+ host and open `index.php`. Signed-out
+visitors get a server-rendered sign-in card (login / register / one-click
+guest, CSRF-protected); signed-in visitors receive `index.html` with the
+**session display name** injected into the topbar chip (`guest#xxxx` for
+guests) and `window.__CTF_PHP__` handed to `login.js`. Accounts live in
+`data/users.json` (bcrypt hashes, flock-guarded, web-denied via
+`data/.htaccess`) - make `data/` writable. Verify the auth layer with:
+
+```bash
+php tools/test-auth.php   # CLI suite: bcrypt store, CSRF, lockout, guest session
+```
+
+Static hosts and `file://` ignore `index.php` and keep the localStorage gate.
+
+**Option D - verify the content without a browser**
 
 ```bash
 node tools/verify.js    # re-proves every artifact + audits the database (2305 assertions)
-node tools/smoke.js     # drives the real UI headlessly (1453 checks)
+node tools/smoke.js     # drives the real UI headlessly (1459 checks)
 node tools/gen-artifacts.js   # regenerates assets/js/artifacts.js deterministically
 ```
 
@@ -191,6 +207,9 @@ you can move your state between browsers without any server.
 ```
 ctf-analyst-academy/
 ├── index.html                     page shell, HUD, nav, script order
+├── index.php                      PHP entry: server-side gate, serves index.html
+├── auth.php                       PHP accounts: bcrypt, CSRF, sessions, lockout
+├── data/                          account store (users.json, git-ignored) + deny .htaccess
 ├── assets/
 │   ├── css/style.css              all styling (local, no web fonts)
 │   └── js/
@@ -218,6 +237,7 @@ ctf-analyst-academy/
     ├── gen-artifacts.js           deterministic builder for artifacts.js (self-asserting)
     ├── verify.js                  independent re-proof of every artifact + DB audit
     ├── smoke.js                   headless UI test through a minimal DOM shim
+    ├── test-auth.php              CLI test suite for the PHP auth layer
     └── domshim.js                 the DOM/localStorage/canvas stub smoke.js runs on
 ```
 
@@ -299,5 +319,8 @@ observation, name the artifact that supports it, verify it a second way, then wr
 
 - Plain ES5-style JavaScript plus `const`/arrow-free DOM code; runs in any modern browser.
 - `localStorage` optional (graceful in-memory fallback).
+- PHP 7.4+ optional: `index.php` adds server-side sessions (bcrypt, CSRF token,
+  failed-attempt lockout, `session_regenerate_id` on sign-in) and shows the
+  session display name in the topbar; static deployments keep the localStorage gate.
 - Canvas is used for stego rendering; the pixel inspector works without image smoothing.
 - Works from `file://`, from a static server, or embedded in an iframe.
