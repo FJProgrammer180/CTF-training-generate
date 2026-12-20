@@ -47,7 +47,8 @@ const SCRIPTS = [
   "assets/js/terminal.js",
   "assets/js/state.js",
   "assets/js/generator.js",
-  "assets/js/app.js"
+  "assets/js/app.js",
+  "assets/js/login.js"
 ]);
 SCRIPTS.forEach((rel) => {
   // eslint-disable-next-line no-eval
@@ -310,9 +311,66 @@ step("persistence", () => {
   ok("writeup exported", again.writeups && again.writeups["CRYPTO-001"].indexOf("smoke test") >= 0);
 });
 
+/* ------------------------------------------------------------------ auth */
+step("auth: register, login, guest, logout, per-account progress", () => {
+  ok("CTF.auth exposed", CTF.auth && typeof CTF.auth.login === "function");
+  ok("CTF.setUser exposed", typeof CTF.setUser === "function" && typeof CTF.activeUser === "function");
+
+  // SHA-256 test vectors (guards the hand-rolled digest in login.js)
+  ok("sha256('') vector",
+    CTF.auth.sha256("") === "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    CTF.auth.sha256(""));
+  ok("sha256('abc') vector",
+    CTF.auth.sha256("abc") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    CTF.auth.sha256("abc"));
+  ok("sha256(448-bit) vector",
+    CTF.auth.sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") ===
+      "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+    CTF.auth.sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"));
+
+  CTF.resetState();
+  const A = "smoke_user_a";
+
+  let r = CTF.auth.register(A, "secret123");
+  ok("register succeeds and signs in", r.ok === true && CTF.auth.current() === A, r);
+  ok("register rejects duplicate", CTF.auth.register(A, "x1234").ok === false);
+  ok("register rejects reserved guest", CTF.auth.register("guest", "x1234").ok === false);
+  ok("register rejects short username", CTF.auth.register("ab", "x1234").ok === false);
+  ok("register rejects weak password", CTF.auth.register("smoke_user_b", "abc").ok === false);
+  ok("wrong password rejected", CTF.auth.login(A, "wrongpass").ok === false);
+  ok("login succeeds", CTF.auth.login(A, "secret123").ok === true);
+  ok("active user set after login", CTF.activeUser() === A, CTF.activeUser());
+
+  // progress isolation: work saved under A must not leak into guest
+  CTF.getState().xp = 777;
+  CTF.saveState();
+
+  CTF.auth.logout();
+  ok("logout clears session", CTF.auth.current() === null);
+  ok("logout returns to pre-login namespace", CTF.activeUser() === null, CTF.activeUser());
+
+  r = CTF.auth.guest();
+  ok("guest enters in one click", r.ok === true && CTF.auth.current() === "guest", r);
+  ok("guest gets fresh progress", CTF.getState().xp !== 777, CTF.getState().xp);
+
+  CTF.auth.logout();
+  r = CTF.auth.login(A, "secret123");
+  ok("relogin restores account progress", r.ok === true && CTF.getState().xp === 777, CTF.getState().xp);
+
+  // gate + chip wiring (domshim returns stable stubs for these selectors)
+  ok("auth screen hidden after sign-in", shim.document.querySelector("#auth-screen").hidden === true);
+  ok("user chip visible after sign-in", shim.document.querySelector("#topbar-user").hidden === false);
+  ok("chip shows the account name",
+    shim.document.querySelector("#who-am-i").textContent === A,
+    shim.document.querySelector("#who-am-i").textContent);
+
+  CTF.auth.logout();
+  ok("gate reappears after logout", shim.document.querySelector("#auth-screen").hidden === false);
+});
+
 /* ------------------------------------------------------------- safety rule */
 step("no innerHTML anywhere in app code", () => {
-  const files = ["renderer.js", "weblab.js", "terminal.js", "app.js", "state.js", "generator.js"];
+  const files = ["renderer.js", "weblab.js", "terminal.js", "app.js", "state.js", "generator.js", "login.js"];
   files.forEach((f) => {
     const src = fs.readFileSync(path.join(ROOT, "assets/js/" + f), "utf8");
     const hits = src.split("\n").filter((l) => /\.innerHTML\s*=/.test(l) && !/throw|SAFETY|never/.test(l));

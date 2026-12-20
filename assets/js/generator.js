@@ -910,6 +910,625 @@
     };
   };
 
+  // ── Template: Web Security ──
+
+  /**
+   * Generate a web security practice challenge.
+   * Four kinds: a missing hardening header, a missing session-cookie flag,
+   * an injectable query field, and a path-traversal parameter. Every snippet
+   * is fictional and inert - nothing here touches a real system.
+   *
+   * @param {function(): number} rand       - PRNG function.
+   * @param {{ points: number, layers: number, hints: number }} band - Difficulty band.
+   * @param {string}             difficulty - Difficulty label.
+   * @returns {Object} A complete challenge descriptor.
+   */
+  TEMPLATES["Web Security"] = function (rand, band, difficulty) {
+    var kind = pick(rand, ["headers", "cookie", "sqli", "traversal"]);
+    var concept, objective, description, data, hints, expects;
+    var flagValue = "FLAG{" + flagText(rand, 2) + "}";
+    var disclaimer = "Generated practice item. Fictional lab app - inert evidence, nothing touches a real system.";
+
+    // ── missing hardening header ──
+    if (kind === "headers") {
+      var headerValues = {
+        "Content-Security-Policy": "default-src 'self'",
+        "Strict-Transport-Security": "max-age=31536000",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer"
+      };
+      var headerPool = Object.keys(headerValues);
+      var missing = pick(rand, headerPool);
+      var presentLines = headerPool
+        .filter(function (h) { return h !== missing; })
+        .map(function (h) { return h + ": " + headerValues[h]; });
+      var noiseLines = shuffle(rand, [
+        "Cache-Control: no-store",
+        "Content-Type: text/html; charset=utf-8",
+        "Server: lab-edge/2.4",
+        "Date: Tue, 15 Sep 2026 08:12:44 GMT",
+        "Connection: keep-alive",
+        "Vary: Accept-Encoding"
+      ]).slice(0, rnd(rand, 2, 4));
+      var headerLines = ["HTTP/1.1 200 OK"].concat(shuffle(rand, noiseLines.concat(presentLines)));
+
+      concept = "missing response hardening header";
+      objective = "Compare a real response against the lab's five-header hardening policy and name what is absent.";
+      description =
+        disclaimer + "\n\n" +
+        "The lab edge should ship all five hardening headers named below. " +
+        "This is what it actually returned:\n\n" +
+        "Which hardening header is missing? Submit its name.";
+      data = {
+        artifact: "encoded",
+        text: headerLines.join("\n"),
+        meta: "simulated response (fictional lab edge)"
+      };
+      hints = [
+        "The five candidates are Content-Security-Policy, Strict-Transport-Security, X-Content-Type-Options, X-Frame-Options and Referrer-Policy.",
+        "Scan the response for each name in turn - presence is all that matters, values are noise.",
+        "Missing header: " + missing
+      ];
+      expects = [missing];
+    }
+
+    // ── missing session-cookie flag ──
+    else if (kind === "cookie") {
+      var flagPool = ["Secure", "SameSite", "HttpOnly"];
+      var missingFlag = pick(rand, flagPool);
+      var presentFlags = flagPool.filter(function (f) { return f !== missingFlag; });
+      var sid = flagText(rand, 1).toLowerCase() + rnd(rand, 10, 99);
+      var cookieLine = "Set-Cookie: sid=" + sid + "; Path=/; " + presentFlags.join("; ");
+
+      concept = "missing session-cookie flag";
+      objective = "Check a captured session cookie against the three-flag lab policy and name the missing flag.";
+      description =
+        disclaimer + "\n\n" +
+        "A session cookie captured from the fictional app:\n\n  " + cookieLine + "\n\n" +
+        "Lab policy requires all three of HttpOnly, Secure and SameSite on session cookies. " +
+        "Which one is missing? Submit the flag name.";
+      data = {
+        artifact: "encoded",
+        text: cookieLine,
+        meta: "simulated response header (fictional lab app)"
+      };
+      hints = [
+        "All three candidates are named in the question - check each one against the cookie line.",
+        "Flags appear after the Path attribute, separated by semicolons; a flag's value is irrelevant here.",
+        "Missing flag: " + missingFlag
+      ];
+      expects = [missingFlag];
+    }
+
+    // ── injectable query field ──
+    else if (kind === "sqli") {
+      var tableSpec = pick(rand, [
+        { table: "users", col: "name", field: "user" },
+        { table: "accounts", col: "owner", field: "acct" },
+        { table: "sessions", col: "token", field: "sid" }
+      ]);
+      var snippet =
+        "function findRecord(req) {\n" +
+        "  const " + tableSpec.field + " = req.query." + tableSpec.field + ";   // taken as-is, no checks\n" +
+        "  return db.query(\n" +
+        "    \"SELECT * FROM " + tableSpec.table + " WHERE " + tableSpec.col + " = '\" + " +
+          tableSpec.field + " + \"'\"\n" +
+        "  );\n" +
+        "}";
+
+      concept = "injectable query field";
+      objective = "Trace a value from the request object into a SQL string and name the variable that reaches it unparameterised.";
+      description =
+        disclaimer + "\n\n" +
+        "Review this endpoint from the fictional lab app (static review only - nothing is executed):\n\n" +
+        snippet + "\n\n" +
+        "Which variable is concatenated into the SQL string without parameterisation? Submit the variable name.";
+      data = {
+        artifact: "code",
+        code: snippet,
+        meta: "static review only - nothing is executed"
+      };
+      hints = [
+        "Parameterised queries bind values through placeholders; this one builds the string with + instead.",
+        "Follow the value from the request object into the query - the variable on that path is your answer.",
+        "The variable is " + tableSpec.field + " (read from req.query." + tableSpec.field + ")."
+      ];
+      expects = [tableSpec.field, "req.query." + tableSpec.field];
+    }
+
+    // ── path traversal sequence ──
+    else {
+      var fileName = pick(rand, ["report.pdf", "invoice.txt", "photo.png", "notes.csv"]);
+      var reqLines = [
+        "GET /download?file=" + fileName + " HTTP/1.1",
+        "Host: files.lab.invalid",
+        "Referer: https://files.lab.invalid/browse/",
+        "Accept: */*"
+      ];
+
+      concept = "path traversal sequence";
+      objective = "Identify the two-character sequence that escapes a naively joined download directory.";
+      description =
+        disclaimer + "\n\n" +
+        "A download request against the fictional files.lab.invalid service:\n\n  " +
+        reqLines.join("\n  ") + "\n\n" +
+        "The file parameter is joined onto /var/www/downloads/ with no normalisation. " +
+        "Which two-character sequence climbs out of that folder? Submit it.";
+      data = {
+        artifact: "encoded",
+        text: reqLines.join("\n"),
+        meta: "simulated request (fictional lab service)"
+      };
+      hints = [
+        "The parent-directory reference in Unix paths is written with two dots - the classic traversal token.",
+        "Without normalisation, file=../../etc/passwd would resolve outside /var/www/downloads/.",
+        "The sequence is .."
+      ];
+      expects = ["..", "../", "dotdot", "double dot"];
+    }
+
+    return {
+      title: "Practice: " + concept,
+      category: "Web Security",
+      difficulty: difficulty,
+      points: band.points,
+      objective: objective,
+      description: description,
+      skills: ["Request/Response Analysis", "Attack-Surface Reasoning", "Secure Configuration"],
+      data: data,
+      hints: hints.slice(0, 3),
+      answer: { expects: expects },
+      flag: flagValue,
+      explanation:
+        "Concept: " + concept + ". The accepted answer is " + expects[0] +
+        ". The flag for this item is " + flagValue + ".",
+      solutionSteps: [
+        "Read the evidence panel carefully.",
+        "Compare it against the policy named in the question.",
+        "Submit the missing element."
+      ]
+    };
+  };
+
+  // ── Template: Reverse Engineering ──
+
+  /**
+   * Generate a reverse-engineering practice challenge.
+   * Four kinds: constant-fragment assembly, constant folding with XOR,
+   * a numeric letter mapping, and a hand-traced loop. Everything is static
+   * analysis - no code is executed for the solver.
+   *
+   * @param {function(): number} rand       - PRNG function.
+   * @param {{ points: number, layers: number, hints: number }} band - Difficulty band.
+   * @param {string}             difficulty - Difficulty label.
+   * @returns {Object} A complete challenge descriptor.
+   */
+  TEMPLATES["Reverse Engineering"] = function (rand, band, difficulty) {
+    var kind = pick(rand, ["fragments", "arith", "lookup", "trace"]);
+    var concept, objective, description, data, hints, expects;
+    var flagValue = "FLAG{" + flagText(rand, 2) + "}";
+
+    // ── constant-fragment assembly ──
+    if (kind === "fragments") {
+      var body = flagText(rand, rnd(rand, 2, 3));
+      var tokens = ["FL", "AG", "{"];
+      body.split("_").forEach(function (word) {
+        tokens.push(word, "_");
+      });
+      tokens.pop(); // drop the trailing underscore
+      tokens.push("}");
+      var assembled = "FLAG{" + body + "}";
+      var fragCode =
+        "var PARTS = [\n" +
+        tokens.map(function (t) { return "  \"" + t + "\""; }).join(",\n") +
+        "\n];\n" +
+        "var out = \"\";\n" +
+        "for (var i = 0; i < PARTS.length; i++) out += PARTS[i];\n" +
+        "// the build prints: out";
+
+      concept = "constant-fragment assembly";
+      objective = "Recover the printed value from source that is fully visible - reading is the exercise.";
+      description =
+        "Generated practice item. Recover the value this lab build script prints. " +
+        "Nothing is executed for you; read it.\n\n" + fragCode;
+      data = {
+        artifact: "code",
+        code: fragCode,
+        reference: "out equals the assembled flag",
+        meta: "readable source, no obfuscation"
+      };
+      hints = [
+        "PARTS is appended in declaration order - no condition reorders or drops anything.",
+        "Join the fragments exactly as they appear: FL + AG + { + each word + }.",
+        "The printed value is " + assembled
+      ];
+      expects = [assembled];
+      flagValue = assembled;
+    }
+
+    // ── constant folding with XOR ──
+    else if (kind === "arith") {
+      var a = rnd(rand, 3, 12);
+      var b = rnd(rand, 3, 12);
+      var c = rnd(rand, 5, 60);
+      var folded = (a * b + c) ^ b;
+      var arithCode =
+        "function derive() {\n" +
+        "  var a = " + a + ", b = " + b + ", c = " + c + ";\n" +
+        "  return (a * b + c) ^ b;\n" +
+        "}\n" +
+        "// derive() returns?";
+
+      concept = "constant folding with XOR";
+      objective = "Evaluate a small expression by hand, respecting operator precedence, without running it.";
+      description =
+        "Generated practice item. Work out the exact integer this function returns. " +
+        "No execution - fold it by hand.\n\n" + arithCode;
+      data = {
+        artifact: "code",
+        code: arithCode,
+        reference: "a single integer",
+        meta: "static analysis only"
+      };
+      hints = [
+        "Precedence: parentheses first, then * and +, and ^ (bitwise XOR) last.",
+        "a * b + c is " + (a * b + c) + "; XOR that with b = " + b + ".",
+        "The result is " + folded + "."
+      ];
+      expects = [String(folded)];
+    }
+
+    // ── numeric letter mapping ──
+    else if (kind === "lookup") {
+      var bodyWords = flagText(rand, 2);
+      var phrase = bodyWords.split("_").join(" ");
+      var seq = [];
+      for (var qi = 0; qi < phrase.length; qi++) {
+        seq.push(phrase.charAt(qi) === " " ? 0 : phrase.charCodeAt(qi) - 64);
+      }
+      var lookupCode =
+        "function decode(seq) {\n" +
+        "  var out = \"\";\n" +
+        "  for (var i = 0; i < seq.length; i++) {\n" +
+        "    var n = seq[i];\n" +
+        "    out += n === 0 ? \" \" : String.fromCharCode(64 + n);\n" +
+        "  }\n" +
+        "  return out;\n" +
+        "}\n" +
+        "decode([" + seq.join(", ") + "]);";
+
+      concept = "numeric letter mapping";
+      objective = "Decode a numeric sequence using the A=1..Z=26, space=0 mapping shown in the source.";
+      description =
+        "Generated practice item. decode() maps A=1 through Z=26 and space=0. " +
+        "What string does the call return? Submit the words.\n\n" + lookupCode;
+      data = {
+        artifact: "code",
+        code: lookupCode,
+        reference: "a two-word phrase",
+        meta: "static analysis only"
+      };
+      hints = [
+        "64 + n for n = 1 produces the character 'A', so the alphabet starts at 1.",
+        "The zeros separate the sequence into two words.",
+        "The decoded phrase is " + phrase
+      ];
+      expects = [phrase, "FLAG{" + bodyWords + "}"];
+      flagValue = "FLAG{" + bodyWords + "}";
+    }
+
+    // ── hand-traced loop ──
+    else {
+      var traceCode, traceTotal;
+      if (pick(rand, ["multiples", "nested"]) === "multiples") {
+        var pair = pick(rand, [[3, 5], [4, 6], [2, 7], [3, 8]]);
+        var n = rnd(rand, 12, 60);
+        traceTotal = 0;
+        for (var ti = 1; ti <= n; ti++) {
+          if (ti % pair[0] === 0 || ti % pair[1] === 0) traceTotal += ti;
+        }
+        traceCode =
+          "function total(n) {\n" +
+          "  var s = 0;\n" +
+          "  for (var i = 1; i <= n; i++) {\n" +
+          "    if (i % " + pair[0] + " === 0 || i % " + pair[1] + " === 0) s += i;\n" +
+          "  }\n" +
+          "  return s;\n" +
+          "}\n" +
+          "// total(" + n + ") returns?";
+        concept = "loop trace over multiples";
+        hints = [
+          "Collect every i in 1.." + n + " divisible by " + pair[0] + " or " + pair[1] + " - numbers divisible by both count once.",
+          "Write the matching numbers in a column, then add them.",
+          "The result is " + traceTotal + "."
+        ];
+      } else {
+        var ra = rnd(rand, 2, 7);
+        var rb = rnd(rand, 2, 7);
+        traceTotal = 0;
+        for (var xx = 0; xx < ra; xx++) {
+          for (var yy = 0; yy < rb; yy++) {
+            if ((xx + yy) % 3 === 0) traceTotal++;
+          }
+        }
+        traceCode =
+          "function countPairs(a, b) {\n" +
+          "  var c = 0;\n" +
+          "  for (var x = 0; x < a; x++) {\n" +
+          "    for (var y = 0; y < b; y++) {\n" +
+          "      if ((x + y) % 3 === 0) c++;\n" +
+          "    }\n" +
+          "  }\n" +
+          "  return c;\n" +
+          "}\n" +
+          "// countPairs(" + ra + ", " + rb + ") returns?";
+        concept = "nested loop trace";
+        hints = [
+          "x runs from 0 to " + (ra - 1) + " and y from 0 to " + (rb - 1) + " - " + (ra * rb) + " pairs in total.",
+          "Count only the pairs whose sum is divisible by 3.",
+          "The result is " + traceTotal + "."
+        ];
+      }
+
+      objective = "Trace a small loop by hand and report the exact value it returns.";
+      description =
+        "Generated practice item. Trace this code by hand - no execution. " +
+        "What does the call return?\n\n" + traceCode;
+      data = {
+        artifact: "code",
+        code: traceCode,
+        reference: "a single integer",
+        meta: "static analysis only"
+      };
+      expects = [String(traceTotal)];
+    }
+
+    return {
+      title: "Practice: " + concept,
+      category: "Reverse Engineering",
+      difficulty: difficulty,
+      points: band.points,
+      objective: objective,
+      description: description,
+      skills: ["Static Analysis", "Source Reading", "Transformation Tracing"],
+      data: data,
+      hints: hints.slice(0, 3),
+      answer: { expects: expects },
+      flag: flagValue,
+      explanation:
+        "Concept: " + concept + ". The accepted answer is " + expects[0] +
+        ". The flag for this item is " + flagValue + ".",
+      solutionSteps: [
+        "Read the code without running it.",
+        "Apply the transformation by hand.",
+        "Verify the result against the sample."
+      ]
+    };
+  };
+
+  // ── Template: OSINT ──
+
+  /**
+   * Generate an OSINT practice challenge.
+   * Four kinds: handle-correlation counts, an event timeline lookup, a
+   * shared-place footprint, and a missing-platform check. Every identity,
+   * handle, date and platform is fictional lab data.
+   *
+   * @param {function(): number} rand       - PRNG function.
+   * @param {{ points: number, layers: number, hints: number }} band - Difficulty band.
+   * @param {string}             difficulty - Difficulty label.
+   * @returns {Object} A complete challenge descriptor.
+   */
+  TEMPLATES["OSINT"] = function (rand, band, difficulty) {
+    var kind = pick(rand, ["handles", "timeline", "footprint", "platforms"]);
+    var concept, objective, description, data, hints, expects;
+    var flagValue = "FLAG{" + flagText(rand, 2) + "}";
+    var fiction = "Generated practice item. All identities, handles, dates and platforms below are fictional lab data.";
+
+    function pad2(n) {
+      return (n < 10 ? "0" : "") + n;
+    }
+
+    function fmtDate(d) {
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+
+    var usedHandles = [];
+    function makeHandle() {
+      var h;
+      do {
+        h = pick(rand, WORDS).toLowerCase() +
+          (rand() < 0.5 ? "_" : "") +
+          rnd(rand, 1, 99);
+      } while (usedHandles.indexOf(h) >= 0);
+      usedHandles.push(h);
+      return h;
+    }
+
+    // ── handle correlation ──
+    if (kind === "handles") {
+      var platforms4 = ["nullgram", "devhub", "chatbox", "forumlab"];
+      var maxCount = rnd(rand, 3, 4);
+      var handleCount = 4 + (band.layers >= 3 ? 1 : 0);
+      var rows = [];
+      var maxHandle = null;
+
+      for (var hi = 0; hi < handleCount; hi++) {
+        var hname = makeHandle();
+        var count = hi === 0 ? maxCount : rnd(rand, 1, maxCount - 1);
+        if (hi === 0) maxHandle = hname;
+        rows.push([
+          hname,
+          shuffle(rand, platforms4).slice(0, count).join(", "),
+          String(count)
+        ]);
+      }
+      rows = shuffle(rand, rows);
+
+      concept = "handle correlation across platforms";
+      objective = "Count platform appearances per handle and identify the persona with the widest footprint.";
+      description =
+        fiction + "\n\n" +
+        "Four fictional platforms were scraped. Each row is one persona handle:\n\n" +
+        "Which handle appears on the most platforms? Submit it.";
+      data = {
+        artifact: "table",
+        headers: ["HANDLE", "PLATFORMS OBSERVED", "COUNT"],
+        rows: rows,
+        meta: "scraped from four fictional platforms (simulated)"
+      };
+      hints = [
+        "Count each row's platforms rather than eyeballing the list - one handle clearly leads.",
+        "The COUNT column is already there; sort by it mentally.",
+        "The widest footprint belongs to " + maxHandle + "."
+      ];
+      expects = [maxHandle];
+    }
+
+    // ── timeline lookup ──
+    else if (kind === "timeline") {
+      var eventPool = [
+        "account created",
+        "first post published",
+        "profile photo uploaded",
+        "handle renamed",
+        "password reset email sent",
+        "last login recorded",
+        "bio updated",
+        "two-factor enabled"
+      ];
+      var eventCount = rnd(rand, 5, 6);
+      var chosenEvents = shuffle(rand, eventPool).slice(0, eventCount);
+      var cursor = new Date(2026, rnd(rand, 0, 11), rnd(rand, 1, 24));
+      var events = [];
+
+      chosenEvents.forEach(function (evtText, idx) {
+        if (idx > 0) {
+          cursor = new Date(cursor.getTime() + rnd(rand, 1, 12) * 86400000);
+        }
+        events.push({
+          id: "#" + (idx + 1),
+          ts: fmtDate(cursor) + " " + pad2(rnd(rand, 7, 21)) + ":" + pad2(rnd(rand, 0, 59)),
+          text: evtText
+        });
+      });
+
+      var target = pick(rand, events);
+      var targetDate = target.ts.slice(0, 10);
+
+      concept = "event timeline lookup";
+      objective = "Locate one event in a footprint timeline and report the date it occurred.";
+      description =
+        fiction + "\n\n" +
+        "A persona footprint timeline was reconstructed from the fictional platforms. " +
+        "Find the event below and report its date (YYYY-MM-DD):\n\n  " + target.text;
+      data = {
+        artifact: "timeline",
+        events: events,
+        meta: "persona footprint timeline (fictional)"
+      };
+      hints = [
+        "Search the EVENT column for the quoted text, then read across to TIMESTAMP.",
+        "Submit only the date part, formatted YYYY-MM-DD - the time is not needed.",
+        "The event happened on " + targetDate + "."
+      ];
+      expects = [targetDate, target.ts];
+    }
+
+    // ── shared-place footprint ──
+    else if (kind === "footprint") {
+      var places = ["Port Meridian", "Larkspur Bay", "Kestrel Point", "Harborline"];
+      var shared = pick(rand, places);
+      var posts = [
+        "Finally signed the lease in " + shared + " - the ferry schedule beats any commute.",
+        "Weekend walk along the " + shared + " waterfront. Bike shop near the docks is excellent.",
+        "New office in " + shared + " opens Monday. Coffee situation still unresolved."
+      ];
+      var postPlatforms = ["nullgram", "devhub", "chatbox"];
+      var sections = posts.map(function (postText, idx) {
+        return {
+          title: "POST " + (idx + 1) + " - " + postPlatforms[idx],
+          lines: [postText]
+        };
+      });
+
+      concept = "shared-place footprint";
+      objective = "Correlate three posts from one fictional persona and extract the place they share.";
+      description =
+        fiction + "\n\n" +
+        "Three posts from one fictional persona, recovered from three platforms:\n\n" +
+        "Which place appears in all three posts? Submit it.";
+      data = {
+        artifact: "case-file",
+        sections: sections,
+        meta: "three posts from one fictional persona"
+      };
+      hints = [
+        "Read each post for a proper noun naming a location - one name repeats.",
+        "Similar-sounding places are decoys; only the exact shared name counts.",
+        "The shared place is " + shared + "."
+      ];
+      expects = [shared];
+    }
+
+    // ── missing platform ──
+    else {
+      var universe = ["nullgram", "devhub", "chatbox", "forumlab", "pixelboard"];
+      var missingPlatform = pick(rand, universe);
+      var observedPlatforms = universe.filter(function (p) {
+        return p !== missingPlatform;
+      });
+      var persona = makeHandle();
+      var platformRows = observedPlatforms.map(function (p) {
+        var d = new Date(2026, rnd(rand, 0, 11), rnd(rand, 1, 24));
+        return [persona, p, fmtDate(d)];
+      });
+      platformRows = shuffle(rand, platformRows);
+
+      concept = "missing-platform check";
+      objective = "Enumerate where a persona was observed and name the one platform where it never appeared.";
+      description =
+        fiction + "\n\n" +
+        "Observations for the persona '" + persona + "' across the lab's five fictional platforms:\n\n" +
+        "Which platform was this persona never observed on? Submit it.";
+      data = {
+        artifact: "table",
+        headers: ["HANDLE", "PLATFORM", "FIRST SEEN"],
+        rows: platformRows,
+        meta: "observation ledger (fictional)"
+      };
+      hints = [
+        "The lab uses five platforms in total: nullgram, devhub, chatbox, forumlab and pixelboard.",
+        "List what is in the table, then subtract from the five - exactly one platform is absent.",
+        "The persona never appeared on " + missingPlatform + "."
+      ];
+      expects = [missingPlatform];
+    }
+
+    return {
+      title: "Practice: " + concept,
+      category: "OSINT",
+      difficulty: difficulty,
+      points: band.points,
+      objective: objective,
+      description: description,
+      skills: ["Footprint Mapping", "Correlation", "Evidence-Based Inference"],
+      data: data,
+      hints: hints.slice(0, 3),
+      answer: { expects: expects },
+      flag: flagValue,
+      explanation:
+        "Concept: " + concept + ". The accepted answer is " + expects[0] +
+        ". The flag for this item is " + flagValue + ".",
+      solutionSteps: [
+        "Scan the evidence for the pattern the question names.",
+        "Count or correlate rather than guess.",
+        "Submit the entity that matches."
+      ]
+    };
+  };
+
   // ── Public API ────────────────────────────────────────────────────────────
 
   CTF.GENERATOR_TEMPLATES = TEMPLATES;
