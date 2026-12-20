@@ -366,6 +366,24 @@ step("auth: register, login, guest, logout, per-account progress", () => {
 
   CTF.auth.logout();
   ok("gate reappears after logout", shim.document.querySelector("#auth-screen").hidden === false);
+
+  // server (PHP) session mode: index.php injects window.__CTF_PHP__
+  ok("useServerSession exposed", typeof CTF.auth.useServerSession === "function");
+  const applied = CTF.auth.useServerSession({
+    name: "php_user",
+    display: "php_user#4f2a",
+    logoutUrl: "index.php?action=logout"
+  });
+  ok("server session applied", applied === true);
+  ok("server session namespaces progress", CTF.activeUser() === "php_user", CTF.activeUser());
+  ok("chip shows the session display name",
+    shim.document.querySelector("#who-am-i").textContent === "php_user#4f2a",
+    shim.document.querySelector("#who-am-i").textContent);
+  ok("gate stays hidden under server session", shim.document.querySelector("#auth-screen").hidden === true);
+  ok("server session rejected without name",
+    CTF.auth.useServerSession({ display: "orphan" }) === false);
+
+  CTF.auth.logout();
 });
 
 /* ------------------------------------------------------------- safety rule */

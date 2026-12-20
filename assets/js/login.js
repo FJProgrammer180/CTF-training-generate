@@ -204,6 +204,9 @@
 
   // ── UI glue ──────────────────────────────────────────────────────────────
 
+  /** Set by useServerSession(): when present, LOGOUT hits the PHP endpoint. */
+  var serverLogoutUrl = "";
+
   function $(sel) {
     return root.document ? root.document.querySelector(sel) : null;
   }
@@ -239,6 +242,37 @@
     showError("");
     if (user && typeof CTF.render === "function") CTF.render();
     if (!user && typeof CTF.go === "function") CTF.go("dashboard");
+  }
+
+  /**
+   * Apply a server-side (PHP) session: namespace progress under the server
+   * account, hide the local gate, show the session display name in the chip
+   * and point LOGOUT at the PHP endpoint. Called automatically at boot when
+   * window.__CTF_PHP__ is injected by index.php; exposed for tests.
+   *
+   * @param {{name: string, display?: string, logoutUrl?: string}} session
+   * @returns {boolean} True when a usable server session was applied
+   */
+  function useServerSession(session) {
+    var name = String((session && session.name) || "");
+    if (!name) return false;
+    var display = String((session && session.display) || name);
+    serverLogoutUrl = String((session && session.logoutUrl) || "");
+
+    if (typeof CTF.setUser === "function" && CTF.activeUser() !== name) {
+      CTF.setUser(name);
+    }
+    showScreen(false);
+    updateChip(display);
+    showError("");
+
+    // Re-render only when the app has already booted (post-boot calls);
+    // during page parse the boot sequence will render with the right state.
+    if (root.document && root.document.readyState !== "loading"
+        && typeof CTF.render === "function") {
+      CTF.render();
+    }
+    return true;
   }
 
   // ── Public auth API ──────────────────────────────────────────────────────
@@ -326,7 +360,10 @@
       setSession(null);
       finish(null);
       return { ok: true };
-    }
+    },
+
+    /** Apply a server-side (PHP) session - see useServerSession(). */
+    useServerSession: useServerSession
   };
 
   // ── Screen wiring ────────────────────────────────────────────────────────
@@ -388,6 +425,11 @@
     var logoutBtn = $("#nav-logout");
     if (logoutBtn) {
       logoutBtn.addEventListener("click", function () {
+        if (serverLogoutUrl && root.location) {
+          // PHP session mode: destroy the server session, then come back
+          root.location.href = serverLogoutUrl;
+          return;
+        }
         CTF.auth.logout();
       });
     }
@@ -397,6 +439,14 @@
 
   function boot() {
     wire();
+
+    // PHP deploy path: index.php injects the server session before login.js
+    var phpSession = root.__CTF_PHP__;
+    if (phpSession && phpSession.name) {
+      useServerSession(phpSession);
+      return;
+    }
+
     var user = CTF.auth.current();
     if (user) {
       showScreen(false);
