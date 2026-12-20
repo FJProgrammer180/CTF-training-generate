@@ -35,6 +35,10 @@
     <input id="global-search" class="input search" type="search" placeholder="search the database... (Enter)" aria-label="search challenges">
     <button id="nav-daily" class="btn tiny" type="button">DAILY</button>
     <button id="nav-random" class="btn tiny ghost" type="button">RANDOM</button>
+    <div class="topbar-user" id="topbar-user" hidden>
+      <span class="mono" id="who-am-i">-</span>
+      <button id="nav-logout" class="btn tiny ghost" type="button">LOGOUT</button>
+    </div>
   </div>
 </header>
 
@@ -69,6 +73,43 @@
   </p>
 </footer>
 
+<!-- auth gate: shown until an account (or guest) signs in - see login.js -->
+<div id="auth-screen" class="auth-screen" role="dialog" aria-modal="true" aria-label="sign in">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark mono">CTF//</div>
+      <div class="brand-name">ANALYST ACADEMY</div>
+    </div>
+    <p class="auth-sub mono">sign in to keep progress separate per account</p>
+
+    <div class="auth-field">
+      <label class="field-label" for="auth-user">username</label>
+      <input id="auth-user" class="input mono" type="text" autocomplete="username"
+             maxlength="20" placeholder="analyst_name" aria-label="username">
+    </div>
+    <div class="auth-field">
+      <label class="field-label" for="auth-pass">password</label>
+      <input id="auth-pass" class="input mono" type="password" autocomplete="current-password"
+             maxlength="64" placeholder="min 4 characters" aria-label="password">
+    </div>
+
+    <p id="auth-error" class="auth-error" hidden></p>
+
+    <div class="auth-actions">
+      <button id="auth-login" class="btn primary" type="button">LOGIN</button>
+      <button id="auth-register" class="btn" type="button">CREATE ACCOUNT</button>
+    </div>
+
+    <div class="auth-or mono">- or -</div>
+    <button id="auth-guest" class="btn primary big auth-guest" type="button">CONTINUE AS GUEST</button>
+
+    <p class="auth-note">
+      Accounts, salted password hashes and progress stay in this browser only -
+      nothing is ever sent anywhere.
+    </p>
+  </div>
+</div>
+
 <!-- engine -->
 <script src="assets/js/challenges.js"></script>
 <!-- generated evidence payloads (see tools/gen-artifacts.js) -->
@@ -94,5 +135,7 @@
 <script src="assets/js/state.js"></script>
 <script src="assets/js/generator.js"></script>
 <script src="assets/js/app.js"></script>
+<!-- auth gate: login / register / one-click guest -->
+<script src="assets/js/login.js"></script>
 </body>
 </html>

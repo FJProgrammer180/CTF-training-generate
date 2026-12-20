@@ -10,8 +10,46 @@
   "use strict";
   var CTF = (root.CTF = root.CTF || {});
 
-  /** localStorage key used for all persisted progress data */
+  /** localStorage key used for all persisted progress data (pre-login/global) */
   var KEY = "ctf-analyst-academy.progress.v1";
+
+  /** localStorage key holding the active account name (written by login.js) */
+  var SESSION_KEY = "ctf-analyst-academy.session.v1";
+
+  /** Active account name, or null before anyone signs in. */
+  var activeUser = null;
+
+  /**
+   * Storage key for the active account's progress: the global key before
+   * sign-in, `KEY@<username>` once an account (or guest) is active.
+   * @returns {string}
+   */
+  function progressKey() {
+    return activeUser ? KEY + "@" + activeUser : KEY;
+  }
+
+  /**
+   * True when a raw progress payload contains real learner data. Used to
+   * decide whether pre-login progress should be claimed by the first
+   * account that signs in on this browser.
+   * @param {string} raw - JSON string read from storage
+   * @returns {boolean}
+   */
+  function hasProgress(raw) {
+    try {
+      var parsed = JSON.parse(raw);
+      return !!(
+        (parsed.xp || 0) > 0 ||
+        (parsed.points || 0) > 0 ||
+        (parsed.generatorSolved || 0) > 0 ||
+        Object.keys(parsed.solved || {}).length > 0 ||
+        Object.keys(parsed.badges || {}).length > 0 ||
+        Object.keys(parsed.writeups || {}).length > 0
+      );
+    } catch (e) {
+      return false;
+    }
+  }
 
   // ── Storage Backend ──────────────────────────────────────────────────────
 
@@ -84,7 +122,7 @@
    * @returns {object} The loaded (or freshly initialised) state
    */
   CTF.loadState = function () {
-    var raw = storage.getItem(KEY);
+    var raw = storage.getItem(progressKey());
 
     if (!raw) {
       state = freshState();
@@ -117,7 +155,7 @@
    */
   CTF.saveState = function () {
     try {
-      storage.setItem(KEY, JSON.stringify(state));
+      storage.setItem(progressKey(), JSON.stringify(state));
       return true;
     } catch (e) {
       return false;
@@ -140,6 +178,37 @@
     state = freshState();
     CTF.saveState();
     return state;
+  };
+
+  /**
+   * Returns the active account name, or null before sign-in.
+   * @returns {string|null}
+   */
+  CTF.activeUser = function () {
+    return activeUser;
+  };
+
+  /**
+   * Switches the active account and reloads its progress from storage.
+   * The first account to sign in on this browser claims any pre-login
+   * progress (moved from the global key into that account's namespace),
+   * so upgrades keep the learner's existing XP and solves.
+   * @param {string|null} user - Account name, or null to return to the
+   *                              pre-login (global) namespace.
+   * @returns {string|null} The active account after the switch
+   */
+  CTF.setUser = function (user) {
+    user = user || null;
+    if (user && !storage.getItem(KEY + "@" + user)) {
+      var legacy = storage.getItem(KEY);
+      if (legacy && hasProgress(legacy)) {
+        storage.setItem(KEY + "@" + user, legacy);
+        storage.removeItem(KEY);
+      }
+    }
+    activeUser = user;
+    CTF.loadState();
+    return activeUser;
   };
 
   /**
@@ -929,6 +998,14 @@
   };
 
   // ── Initialisation ───────────────────────────────────────────────────────
+
+  /* Restore the active account (written by login.js) before the first load,
+     so a returning learner lands directly in their own progress namespace. */
+  try {
+    activeUser = storage.getItem(SESSION_KEY);
+  } catch (e) {
+    activeUser = null;
+  }
 
   CTF.loadState();
 })(typeof globalThis !== "undefined" ? globalThis : window);

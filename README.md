@@ -17,9 +17,15 @@ document - not to build capability against real systems.
 
 **Option A - just open it**
 
-Double-click `index.html`. Progress is stored in `localStorage` under the key
-`ctf-analyst-academy.progress.v1`. If storage is blocked (some browsers block it for
-`file://`), the app falls back to an in-memory store and says so on the PROGRESS page.
+Double-click `index.html`. The first thing you see is the sign-in gate: create an
+account, or hit **CONTINUE AS GUEST** to go straight in. Progress is stored in
+`localStorage` under `ctf-analyst-academy.progress.v1@<username>` (accounts in
+`ctf-analyst-academy.accounts.v1`, active session in
+`ctf-analyst-academy.session.v1`); before the first sign-in it lives under the plain
+`ctf-analyst-academy.progress.v1` key and is claimed by the first account that signs
+in. Passwords are stored as salted SHA-256 digests, everything stays in the browser,
+and if storage is blocked (some browsers block it for `file://`) the app falls back
+to an in-memory store and says so on the PROGRESS page.
 
 **Option B - serve it (recommended, and what the preview uses)**
 
@@ -33,7 +39,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 ```bash
 node tools/verify.js    # re-proves every artifact + audits the database (2305 assertions)
-node tools/smoke.js     # drives the real UI headlessly (1430 checks)
+node tools/smoke.js     # drives the real UI headlessly (1453 checks)
 node tools/gen-artifacts.js   # regenerates assets/js/artifacts.js deterministically
 ```
 
@@ -198,6 +204,7 @@ ctf-analyst-academy/
 │       ├── state.js               progress, XP, points, badges, persistence, writeups
 │       ├── generator.js           procedural practice items (10 templates)
 │       ├── app.js                 views, navigation, challenge flow, HUD
+│       ├── login.js               auth gate: login / register / one-click guest
 │       └── data/
 │           ├── vfs.js             the fictional disk image + per-challenge views
 │           ├── challenges-foundations.js   BEGINNER tier
@@ -216,8 +223,9 @@ ctf-analyst-academy/
 
 Script order matters: `challenges.js` → `artifacts.js` → `data/vfs.js` → the category
 files → `renderer.js` → `weblab.js` → `terminal.js` → `state.js` → `generator.js` →
-`app.js`. The Linux and CASE-003 challenges read `CTF.VFS_VIEWS` at registration time, so
-`vfs.js` must come first.
+`app.js` → `login.js`. The Linux and CASE-003 challenges read `CTF.VFS_VIEWS` at
+registration time, so `vfs.js` must come first; `login.js` runs last so it can switch
+progress namespaces (`CTF.setUser`) and re-render after sign-in.
 
 ---
 
