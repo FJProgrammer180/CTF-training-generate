@@ -223,6 +223,152 @@
   };
 
   /**
+   * Build the per-account progress storage key for a username.
+   * @param {string} user - Account name
+   * @returns {string} The storage key (`...progress.v1@<user>`)
+   */
+  CTF.progressKeyFor = function (user) {
+    return KEY + "@" + user;
+  };
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ── Admin-authored challenge store ───────────────────────────────────────
+  // Separate persistence from user progress: challenges an admin adds in the
+  // admin console are kept under their own key and merged into the live
+  // challenge DB on every page load (client + admin).
+  // ══════════════════════════════════════════════════════════════════════════
+
+  var ADMIN_CHALLENGES_KEY = "ctf-analyst-academy.admin.challenges.v1";
+
+  /**
+   * Read the raw admin-authored challenge list from storage.
+   * @returns {Array} Challenge descriptors (empty array when none stored)
+   */
+  CTF.adminChallenges = function () {
+    try {
+      var raw = storage.getItem(ADMIN_CHALLENGES_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  };
+
+  /**
+   * Validate and persist an admin-authored challenge, then return its id.
+   * @param {Object} challenge - Challenge descriptor (id optional: auto-generated)
+   * @returns {{ok: boolean, id?: string, error?: string}}
+   */
+  CTF.addAdminChallenge = function (challenge) {
+    if (!challenge || typeof challenge !== "object") {
+      return { ok: false, error: "challenge object required" };
+    }
+    var title = String(challenge.title || "").trim();
+    if (!title) return { ok: false, error: "title is required" };
+
+    var category = String(challenge.category || "").trim();
+    if (!CTF.CATEGORIES || !CTF.categoryById(category)) {
+      return { ok: false, error: "unknown category: " + category };
+    }
+
+    var difficulty = String(challenge.difficulty || "").trim();
+    var difficultyKnown = CTF.DIFFICULTIES && CTF.DIFFICULTIES.some(function (d) {
+      return d.id === difficulty;
+    });
+    if (!difficultyKnown) {
+      return { ok: false, error: "unknown difficulty: " + difficulty };
+    }
+
+    var flag = String(challenge.flag || "").trim();
+    if (!flag) return { ok: false, error: "flag/answer is required" };
+
+    var list = CTF.adminChallenges();
+    var id = String(challenge.id || "").trim();
+    if (!id) {
+      id = "ADM-" + String(list.length + 1).padStart(3, "0");
+    }
+    if (CTF.byId(id)) return { ok: false, error: "challenge id already exists: " + id };
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return { ok: false, error: "challenge id already exists: " + id };
+    }
+
+    var hints = Array.isArray(challenge.hints)
+      ? challenge.hints.map(function (h) { return String(h).trim(); }).filter(Boolean)
+      : [];
+    var skills = Array.isArray(challenge.skills)
+      ? challenge.skills.map(function (s) { return String(s).trim(); }).filter(Boolean)
+      : [];
+    var points = Number(challenge.points);
+    if (!isFinite(points) || points <= 0) {
+      points = CTF.difficulty(difficulty).xp;
+    }
+
+    var record = {
+      id: id,
+      title: title,
+      category: category,
+      difficulty: difficulty,
+      points: points,
+      objective: String(challenge.objective || "").trim(),
+      description: String(challenge.description || "").trim(),
+      explanation: String(challenge.explanation || "").trim(),
+      skills: skills,
+      hints: hints,
+      flag: flag,
+      answer: { expects: flag },
+      data: {
+        artifact: String((challenge.data && challenge.data.artifact) || "text"),
+        text: String((challenge.data && challenge.data.text) || "")
+      }
+    };
+    list.push(record);
+    try {
+      storage.setItem(ADMIN_CHALLENGES_KEY, JSON.stringify(list));
+    } catch (e) {
+      return { ok: false, error: "storage write failed" };
+    }
+    return { ok: true, id: id };
+  };
+
+  /**
+   * Remove an admin-authored challenge by id (storage + live DB).
+   * @param {string} id - Challenge id
+   * @returns {boolean} True when a challenge was removed
+   */
+  CTF.removeAdminChallenge = function (id) {
+    var list = CTF.adminChallenges();
+    var next = list.filter(function (c) { return c.id !== id; });
+    if (next.length === list.length) return false;
+    storage.setItem(ADMIN_CHALLENGES_KEY, JSON.stringify(next));
+    if (CTF.DB) {
+      for (var i = CTF.DB.length - 1; i >= 0; i--) {
+        if (CTF.DB[i].id === id) CTF.DB.splice(i, 1);
+      }
+    }
+    return true;
+  };
+
+  /**
+   * Clear every admin-authored challenge (test/reset helper).
+   */
+  CTF.resetAdminChallenges = function () {
+    storage.removeItem(ADMIN_CHALLENGES_KEY);
+  };
+
+  /**
+   * Merge admin-authored challenges into the live challenge DB.
+   * Called on client boot and admin boot; dedupes by id.
+   * @returns {number} How many admin challenges are registered
+   */
+  CTF.loadAdminChallenges = function () {
+    var list = CTF.adminChallenges();
+    list.forEach(function (challenge) {
+      if (!CTF.byId(challenge.id)) CTF.register(challenge);
+    });
+    return list.length;
+  };
+
+  /**
    * Replaces the current state by parsing a JSON string, then persists.
    * @param {string} text - JSON string previously exported via `exportState`
    * @returns {object} The imported (and now active) state

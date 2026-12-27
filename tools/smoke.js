@@ -48,7 +48,8 @@ const SCRIPTS = [
   "assets/js/state.js",
   "assets/js/generator.js",
   "assets/js/app.js",
-  "assets/js/login.js"
+  "assets/js/login.js",
+  "assets/js/admin.js"
 ]);
 SCRIPTS.forEach((rel) => {
   // eslint-disable-next-line no-eval
@@ -524,6 +525,106 @@ step("first-run lab guide", () => {
   click(skip);
   ok("SKIP closes guide", !shim.document.body.querySelector(".guide-overlay"));
   ok("guideDone still true after skip", CTF.getState().guideDone === true);
+});
+
+/* ----------------------------------------------------------- admin console */
+step("admin console: auth, monitoring, challenge authoring", () => {
+  // admin console is a separate page: make sure its root node exists
+  if (!shim.document.getElementById("admin-root")) {
+    const adminRoot = shim.document.createElement("div");
+    adminRoot.id = "admin-root";
+    shim.document.body.appendChild(adminRoot);
+  }
+
+  // ── admin auth ──
+  ok("admin not set up yet", CTF.admin.isAdmin() === false);
+  CTF.admin.logoutAdmin();
+  const setup = CTF.admin.setupAdmin("root", "adminpass1");
+  ok("admin setup ok", setup.ok === true, setup);
+  ok("admin session set after setup", CTF.admin.isAdmin() === true);
+  ok("setup rejects short password", CTF.admin.setupAdmin("x", "123").ok === false);
+
+  CTF.admin.logoutAdmin();
+  ok("logout clears session", CTF.admin.isAdmin() === false);
+  ok("login wrong password rejected", CTF.admin.loginAdmin("root", "nope").ok === false);
+  ok("login unknown admin rejected", CTF.admin.loginAdmin("ghost", "x").ok === false);
+  const login = CTF.admin.loginAdmin("root", "adminpass1");
+  ok("admin login ok", login.ok === true && CTF.admin.isAdmin() === true);
+
+  // ── account monitoring ──
+  CTF.auth.register("admin-probe-1", "pass1234");
+  shim.localStorage.setItem(
+    CTF.progressKeyFor("admin-probe-1"),
+    JSON.stringify({
+      xp: 250, points: 100,
+      solved: { "CRYPTO-001": { at: "2026-12-01T00:00:00Z" } },
+      badges: { "FIRST_SOLVE": { at: "2026-12-01T00:00:00Z" } },
+      sessions: 3,
+      lastPlayed: new Date().toISOString()
+    })
+  );
+  CTF.auth.guest();
+  shim.localStorage.setItem(
+    CTF.progressKeyFor("guest"),
+    JSON.stringify({ xp: 0, points: 0, solved: {}, badges: {}, sessions: 1, lastPlayed: "2026-01-01T00:00:00Z" })
+  );
+
+  const rows = CTF.admin.accountRows();
+  const probe = rows.find((r) => r.name === "admin-probe-1");
+  ok("account monitor lists accounts", rows.length >= 1, rows.length);
+  ok("account stats read from progress", probe && probe.xp === 250 && probe.solved === 1, probe && { xp: probe.xp, solved: probe.solved });
+  ok("account level computed", probe && probe.level === 2, probe && probe.level);
+  ok("recent account flagged active", probe && probe.active === true, probe && probe.active);
+  const guest = rows.find((r) => r.name === "guest");
+  ok("guest account listed with flag", guest && guest.guest === true, guest && guest.guest);
+  ok("stale account flagged idle", guest && guest.active === false, guest && guest.active);
+
+  // ── challenge authoring ──
+  CTF.resetAdminChallenges();
+  const before = CTF.DB.length;
+  const added = CTF.addAdminChallenge({
+    title: "Admin Smoke Question",
+    category: "Cryptography",
+    difficulty: "Easy",
+    flag: "CTF{admin_smoke}",
+    objective: "Solve the smoke question.",
+    hints: ["hint one", "hint two"],
+    data: { artifact: "text", text: "EVIDENCE TEXT FOR SMOKE" }
+  });
+  ok("addAdminChallenge ok", added.ok === true, added);
+  ok("invalid category rejected", CTF.addAdminChallenge({ title: "x", category: "Nope", difficulty: "Easy", flag: "f" }).ok === false);
+  ok("invalid difficulty rejected", CTF.addAdminChallenge({ title: "x", category: "Cryptography", difficulty: "Nope", flag: "f" }).ok === false);
+  ok("missing flag rejected", CTF.addAdminChallenge({ title: "x", category: "Cryptography", difficulty: "Easy" }).ok === false);
+
+  const count = CTF.loadAdminChallenges();
+  ok("loadAdminChallenges merges into DB", count === 1 && CTF.DB.length === before + 1, { count, before, now: CTF.DB.length });
+  const authored = CTF.byId(added.id);
+  ok("admin challenge resolvable in DB", !!authored && authored.title === "Admin Smoke Question");
+  ok("admin challenge keeps category + difficulty", authored && authored.category === "Cryptography" && authored.difficulty === "Easy");
+  ok("admin challenge keeps evidence text", authored && authored.data.text === "EVIDENCE TEXT FOR SMOKE");
+
+  // client integration: the question shows up in the challenges view
+  CTF.go("challenges");
+  ok("admin question visible in client challenges view", textOf(view).indexOf("Admin Smoke Question") !== -1);
+
+  // duplicate id rejected
+  ok("duplicate challenge id rejected", CTF.addAdminChallenge({ id: added.id, title: "Dup", category: "Cryptography", difficulty: "Easy", flag: "f" }).ok === false);
+
+  // delete
+  ok("removeAdminChallenge ok", CTF.removeAdminChallenge(added.id) === true);
+  ok("removed challenge gone from DB", !CTF.byId(added.id));
+  ok("removeAdminChallenge unknown id false", CTF.removeAdminChallenge("ADM-999") === false);
+
+  // ── console rendering ──
+  CTF.admin.render();
+  const authText = textOf(shim.document.getElementById("admin-root"));
+  ok("admin renders auth screen when signed out", authText.indexOf("ADMIN") !== -1);
+  CTF.admin.loginAdmin("root", "adminpass1");
+  CTF.admin.render();
+  const shellText = textOf(shim.document.getElementById("admin-root"));
+  ok("admin renders console shell after login", shellText.indexOf("ADMIN CONSOLE") !== -1);
+  ok("admin console has nav areas", shellText.indexOf("DASHBOARD") !== -1 && shellText.indexOf("ACCOUNTS") !== -1 && shellText.indexOf("QUESTIONS") !== -1);
+  CTF.admin.logoutAdmin();
 });
 
 /* ------------------------------------------------------------- safety rule */

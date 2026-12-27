@@ -2834,6 +2834,11 @@
 
   function boot() {
     initTheme();
+    /* Merge admin-authored challenges into the live DB (from the admin
+       console) so they appear in the challenges list and views. */
+    if (typeof CTF.loadAdminChallenges === "function") {
+      CTF.loadAdminChallenges();
+    }
     /* Attach click handlers to all nav buttons */
     Array.prototype.forEach.call(
       document.querySelectorAll(".nav-btn"),

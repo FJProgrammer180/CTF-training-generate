@@ -454,6 +454,7 @@
       case "hexdump-inline":
       case "binary":
       case "numbers":
+      case "text":
         host.appendChild(
           panel("EVIDENCE", data.meta || "", [pre(data.text)])
         );
