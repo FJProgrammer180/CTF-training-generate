@@ -19,13 +19,13 @@
      changes both sites. The portfolio defaults to the dark "night" theme. */
   var THEME_KEY = "ctf-theme";
   var THEMES = [
-    { id: "night", label: "NIGHT", ico: "🌙", ac: "0, 255, 136", ac2: "0, 217, 255" },
-    { id: "ocean", label: "OCEAN", ico: "🌊", ac: "34, 211, 238", ac2: "56, 189, 248" },
+    { id: "night", label: "NIGHT", ico: "🌙", ac: "95,196,141", ac2: "111,184,214" },
+    { id: "ocean", label: "OCEAN", ico: "🌊", ac: "95,184,214", ac2: "127,198,224" },
     { id: "blue",  label: "BLUE",  ico: "🔵", ac: "37, 99, 235", ac2: "14, 165, 233" },
     { id: "white", label: "WHITE", ico: "☀️", ac: "79, 70, 229", ac2: "6, 182, 212" }
   ];
   /* Particle canvas colors, updated when the theme changes */
-  var themeColors = { a: "0,255,136", a2: "0,217,255" };
+  var themeColors = { a: "95,196,141", a2: "111,184,214" };
 
   function getTheme() {
     return localStorage.getItem(THEME_KEY) || "night";

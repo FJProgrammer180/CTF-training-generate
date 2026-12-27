@@ -16,12 +16,12 @@
   --text: #dbe7f0;
   --text-dim: #8a9bb0;
   --text-faint: #5a6b7e;
-  --accent: #00ff88;
-  --accent-2: #00d9ff;
-  --warn: #ffb347;
+  --accent: #5fc48d;
+  --accent-2: #6fb8d6;
+  --warn: #e6a95e;
   /* rgb triplet versions of the accents, for rgba() calls across the file */
-  --ac-rgb: 0, 255, 136;
-  --ac2-rgb: 0, 217, 255;
+  --ac-rgb: 95, 196, 141;
+  --ac2-rgb: 111, 184, 214;
   --radius: 10px;
   --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
   --mono: ui-monospace, "SF Mono", "SFMono-Regular", "Menlo", "Consolas", "DejaVu Sans Mono", monospace;
@@ -41,11 +41,11 @@
   --text: #dbe7f0;
   --text-dim: #8a9bb0;
   --text-faint: #5a6b7e;
-  --accent: #00ff88;
-  --accent-2: #00d9ff;
-  --warn: #ffb347;
-  --ac-rgb: 0, 255, 136;
-  --ac2-rgb: 0, 217, 255;
+  --accent: #5fc48d;
+  --accent-2: #6fb8d6;
+  --warn: #e6a95e;
+  --ac-rgb: 95, 196, 141;
+  --ac2-rgb: 111, 184, 214;
   --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
 }
 [data-theme="ocean"] {
@@ -54,14 +54,14 @@
   --bg-3: #133140;
   --line: #1c4557;
   --line-2: #24596e;
-  --text: #e0f2fe;
-  --text-dim: #8fc7d8;
-  --text-faint: #5a8a9c;
-  --accent: #22d3ee;
-  --accent-2: #38bdf8;
-  --warn: #ffb347;
-  --ac-rgb: 34, 211, 238;
-  --ac2-rgb: 56, 189, 248;
+  --text: #d8eafb;
+  --text-dim: #8ab0c6;
+  --text-faint: #5a8295;
+  --accent: #5fb8d6;
+  --accent-2: #7fc6e0;
+  --warn: #e6a95e;
+  --ac-rgb: 95, 184, 214;
+  --ac2-rgb: 127, 198, 224;
   --shadow: 0 10px 40px rgba(0, 20, 40, 0.6);
 }
 [data-theme="blue"] {
