@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="white">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTF Analyst Academy · Admin Console</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body class="admin-body">
+  <div id="admin-root"></div>
+
+  <!-- Engine + state + auth primitives. login.js is loaded for its sha256
+       helper and account-store format; its boot() is harmless here because
+       every DOM hook it touches is guarded and #auth-screen does not exist
+       on this page. The admin console itself lives in admin.js. -->
+  <script src="../assets/js/challenges.js"></script>
+  <script src="../assets/js/artifacts.js"></script>
+  <script src="../assets/js/state.js"></script>
+  <script src="../assets/js/renderer.js"></script>
+  <script src="../assets/js/login.js"></script>
+  <script src="../assets/js/admin.js"></script>
+</body>
+</html>
