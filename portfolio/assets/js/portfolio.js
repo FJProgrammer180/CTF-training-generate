@@ -129,7 +129,9 @@
     "$ ls projects/",
     "> ctf-analyst-academy",
     "$ ./run --build --ship",
-    "> building ideas into reality..."
+    "> building ideas into reality...",
+    "$ cd ctf-academy && ./enter",
+    "> welcome to the academy"
   ];
 
   function typeTerminal() {
