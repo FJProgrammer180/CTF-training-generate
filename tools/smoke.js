@@ -70,6 +70,11 @@ function findAll(pred) {
 }
 function byClass(cls) { return findAll((n) => String(n.className || "").split(/\s+/).includes(cls)); }
 function byText(text) { return findAll((n) => n.textContent === text && n.tagName === "BUTTON"); }
+function byTextIn(root, text) {
+  const out = [];
+  walk(root, (n) => { if (n.textContent === text && n.tagName === "BUTTON") out.push(n); });
+  return out;
+}
 function click(node) { node.dispatchEvent({ type: "click", target: node, preventDefault() { } }); }
 function type(node, value, key) {
   node.value = value;
@@ -472,6 +477,53 @@ step("learning path export / import", () => {
   CTF.importState(exported);
   ok("import restores missions", Object.keys(CTF.getState().missions).length >= 3, Object.keys(CTF.getState().missions).length);
   ok("import restores mission completion", CTF.isMissionDone("lp-cf-1") === true);
+});
+
+/* --------------------------------------------------------- first-run guide */
+step("first-run lab guide", () => {
+  // close any guide overlay left open by earlier steps (e.g. guest sign-in)
+  CTF.closeGuide(true);
+  // clear any active account from earlier steps so we start unsigned
+  CTF.setUser(null);
+  CTF.resetState();
+  // guide must not show before sign-in
+  CTF.render();
+  ok("guide hidden before sign-in", !shim.document.body.querySelector(".guide-overlay"));
+
+  // new user signs in -> guide shows automatically
+  CTF.setUser("guide-test-user");
+  CTF.render();
+  ok("guide shows for new user", !!shim.document.body.querySelector(".guide-overlay"));
+
+  // first step content teaches how the lab works
+  const step0 = shim.document.body.querySelector(".guide-overlay");
+  const t0 = textOf(step0);
+  ok("guide step 1 welcomes + explains the lab", t0.indexOf("WELCOME TO THE LAB") >= 0 && t0.indexOf("simulation") >= 0, t0.slice(0, 60));
+
+  // walk through all steps with NEXT, last step shows GOT IT
+  let ov = shim.document.body.querySelector(".guide-overlay");
+  for (let i = 0; i < 4; i++) {
+    const next = byTextIn(ov, "NEXT")[0];
+    if (next) { click(next); ov = shim.document.body.querySelector(".guide-overlay"); }
+  }
+  ok("guide reaches last step with GOT IT", !!byTextIn(ov, "GOT IT")[0]);
+
+  // GOT IT dismisses and remembers
+  click(byTextIn(ov, "GOT IT")[0]);
+  ok("guide closes on GOT IT", !shim.document.body.querySelector(".guide-overlay"));
+  ok("guideDone persisted", CTF.getState().guideDone === true);
+
+  // not re-shown after completion
+  CTF.render();
+  ok("guide not re-shown after done", !shim.document.body.querySelector(".guide-overlay"));
+
+  // can be reopened via the guide API (GUIDE button uses the same function)
+  CTF.showGuide();
+  ok("guide reopens via showGuide", !!shim.document.body.querySelector(".guide-overlay"));
+  const skip = byTextIn(shim.document.body.querySelector(".guide-overlay"), "SKIP")[0];
+  click(skip);
+  ok("SKIP closes guide", !shim.document.body.querySelector(".guide-overlay"));
+  ok("guideDone still true after skip", CTF.getState().guideDone === true);
 });
 
 /* ------------------------------------------------------------- safety rule */

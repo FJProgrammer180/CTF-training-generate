@@ -828,6 +828,113 @@ html.theme-anim * {
 .theme-toggle:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
 .theme-toggle .theme-ico { font-size: 0.9rem; line-height: 1; }
 
+/* ------------------------------------------------------ first-run lab guide */
+/* Modal overlay shown to new learners on first entry. Same dark cyber
+ * analyst look as the rest of the app; responsive and reduced-motion safe. */
+.guide-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(4, 8, 12, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: guideFade 0.28s ease both;
+}
+@keyframes guideFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.guide-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  padding: 1.5rem 1.6rem 1.3rem;
+  animation: guidePop 0.32s var(--pop-soft) both;
+}
+@keyframes guidePop {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.guide-counter {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  letter-spacing: 0.1em;
+}
+.guide-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+  margin-bottom: 0.6rem;
+}
+.guide-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+.guide-text {
+  margin: 0 0 0.9rem;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+.guide-bullets {
+  margin: 0 0 1.1rem;
+  padding-left: 1.2rem;
+  color: var(--text-dim);
+  line-height: 1.7;
+}
+.guide-bullets li {
+  margin-bottom: 0.3rem;
+}
+.guide-bullets li::marker {
+  color: var(--accent);
+}
+.guide-dots {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  margin-bottom: 1.1rem;
+}
+.guide-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line-2);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.guide-dot.active {
+  background: var(--accent);
+  transform: scale(1.3);
+}
+.guide-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.guide-actions .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (max-width: 520px) {
+  .guide-card { padding: 1.2rem 1.1rem 1rem; }
+  .guide-icon { font-size: 2rem; }
+  .guide-title { font-size: 1.15rem; }
+}
+
 /* ------------------------------------------------------------- animations */
 /* Entrance animations for views and cards. Pure CSS: new DOM nodes created
  * by renderer.js replay the animation automatically. Two tiers:
