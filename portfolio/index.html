@@ -11,6 +11,16 @@
 <meta property="og:type" content="website">
 <link rel="stylesheet" href="assets/css/portfolio.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23080B10'/%3E%3Ctext x='50' y='68' font-size='52' font-family='monospace' text-anchor='middle' fill='%2300FF88'%3E%7E%3C/text%3E%3C/svg%3E">
+<script>
+  /* Apply shared theme immediately to avoid a flash.
+     Key "ctf-theme" is shared with the CTF Academy. Default: night. */
+  (function () {
+    try {
+      var t = localStorage.getItem("ctf-theme") || "night";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
 
@@ -35,6 +45,10 @@
     <a href="#contact" class="nav-btn" data-nav>CONTACT</a>
   </nav>
   <a class="btn btn-primary btn-sm nav-cta" href="https://jutaiicmkdewlkrareqn.functions.supabase.co/ctf-academy/" target="_blank" rel="noopener">ENTER CTF ACADEMY</a>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="switch theme" title="Switch theme">
+    <span class="theme-ico" id="theme-ico">🌙</span>
+    <span id="theme-label">NIGHT</span>
+  </button>
   <button class="nav-toggle" id="nav-toggle" aria-label="toggle menu" aria-expanded="false">
     <span></span><span></span><span></span>
   </button>
@@ -60,13 +74,13 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 .5C5.4.5 0 5.9 0 12.6c0 5.3 3.4 9.8 8.2 11.4.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.6.3 2.8.1 3.1.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.8-1.6 8.2-6.1 8.2-11.4C24 5.9 18.6.5 12 .5z"/></svg>
           <span class="mono">GitHub</span>
         </a>
-        <a class="social-chip" href="#contact" data-social="instagram" aria-label="Instagram" title="Instagram (edit in portfolio.js)">
+        <a class="social-chip" href="https://www.instagram.com/fajrian_adith/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>
           <span class="mono">Instagram</span>
         </a>
-        <a class="social-chip" href="#contact" data-social="email" aria-label="Email" title="Email (edit in portfolio.js)">
+        <a class="social-chip" href="mailto:fajriansyah.adi11@gmail.com" aria-label="Email" title="Email">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-          <span class="mono">Email</span>
+          <span class="mono">Gmail</span>
         </a>
       </div>
     </div>
@@ -118,6 +132,18 @@
       <h3 class="sub-head mono">// FUTURE AMBITIONS</h3>
       <!-- EDITABLE: replace with your real goals -->
       <p>Continuing to build meaningful software, deepening my technical skills, and contributing to projects that combine development with security-aware, educational value.</p>
+
+      <h3 class="sub-head mono">// FIND ME ONLINE</h3>
+      <div class="about-social">
+        <a class="social-chip" href="https://www.instagram.com/fajrian_adith/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+          <span class="mono">Instagram · @fajrian_adith</span>
+        </a>
+        <a class="social-chip" href="mailto:fajriansyah.adi11@gmail.com" aria-label="Gmail" title="Gmail">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <span class="mono">Gmail · fajriansyah.adi11</span>
+        </a>
+      </div>
     </div>
   </div>
 </section>

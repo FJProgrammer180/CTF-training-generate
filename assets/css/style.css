@@ -647,6 +647,132 @@ textarea.notes { margin-top: 0.4rem; }
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 999px; border: 3px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
+/* ------------------------------------------------------------------ themes */
+/* Theme switcher: 4 themes via [data-theme] on <html>. The chosen theme is
+ * persisted in localStorage under the shared key "ctf-theme", which both the
+ * CTF Academy and the Portfolio read -> one switch changes both sites. */
+[data-theme="night"] {
+  --bg: #0a0f14;
+  --bg-2: #121a24;
+  --bg-3: #1a2530;
+  --line: #233040;
+  --line-2: #2f4050;
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-faint: #64748b;
+  --accent: #10b981;
+  --accent-2: #34d399;
+  --accent-3: #10b981;
+  --good: #10b981;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --code-bg: #05080c;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 18px 50px rgba(16, 185, 129, 0.32);
+}
+[data-theme="night"] body {
+  background-image:
+    radial-gradient(circle at 10% -10%, rgba(16, 185, 129, 0.16), transparent 42%),
+    radial-gradient(circle at 92% 0%, rgba(52, 211, 153, 0.12), transparent 40%),
+    radial-gradient(circle at 50% 120%, rgba(6, 182, 212, 0.08), transparent 45%);
+}
+[data-theme="ocean"] {
+  --bg: #06141f;
+  --bg-2: #0d2230;
+  --bg-3: #133140;
+  --line: #1c4557;
+  --line-2: #24596e;
+  --text: #e0f2fe;
+  --text-dim: #8fc7d8;
+  --text-faint: #5a8a9c;
+  --accent: #22d3ee;
+  --accent-2: #38bdf8;
+  --accent-3: #0ea5e9;
+  --good: #10b981;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --code-bg: #03131c;
+  --shadow-sm: 0 2px 8px rgba(0, 20, 40, 0.5);
+  --shadow: 0 4px 14px rgba(0, 20, 40, 0.55), 0 12px 32px rgba(0, 20, 40, 0.4);
+  --shadow-lg: 0 12px 40px rgba(0, 20, 40, 0.7);
+  --shadow-pop: 0 18px 50px rgba(34, 211, 238, 0.32);
+}
+[data-theme="ocean"] body {
+  background-image:
+    radial-gradient(circle at 10% -10%, rgba(34, 211, 238, 0.16), transparent 42%),
+    radial-gradient(circle at 92% 0%, rgba(56, 189, 248, 0.14), transparent 40%),
+    radial-gradient(circle at 50% 120%, rgba(14, 165, 233, 0.10), transparent 45%);
+}
+[data-theme="blue"] {
+  --bg: #eef3fb;
+  --bg-2: #ffffff;
+  --bg-3: #e6ecf5;
+  --line: #d4ddf0;
+  --line-2: #b0bdd6;
+  --text: #1e2a3c;
+  --text-dim: #54627a;
+  --text-faint: #8794a8;
+  --accent: #2563eb;
+  --accent-2: #0ea5e9;
+  --accent-3: #1d4ed8;
+  --good: #059669;
+  --warn: #d97706;
+  --bad: #dc2626;
+  --code-bg: #0f172a;
+  --shadow-sm: 0 2px 8px rgba(30, 58, 138, 0.08);
+  --shadow: 0 4px 14px rgba(30, 58, 138, 0.10), 0 12px 32px rgba(30, 58, 138, 0.08);
+  --shadow-lg: 0 12px 40px rgba(30, 58, 138, 0.18);
+  --shadow-pop: 0 18px 50px rgba(37, 99, 235, 0.28);
+}
+[data-theme="blue"] body {
+  background-image:
+    radial-gradient(circle at 10% -10%, rgba(37, 99, 235, 0.14), transparent 42%),
+    radial-gradient(circle at 92% 0%, rgba(14, 165, 233, 0.12), transparent 40%),
+    radial-gradient(circle at 50% 120%, rgba(29, 78, 216, 0.10), transparent 45%);
+}
+[data-theme="white"] {
+  --bg: #f7f8fb;
+  --bg-2: #ffffff;
+  --bg-3: #eef0f6;
+  --line: #e3e7f0;
+  --line-2: #c7cee0;
+  --text: #1b2138;
+  --text-dim: #5a6480;
+  --text-faint: #8b95b0;
+  --accent: #4f46e5;
+  --accent-2: #06b6d4;
+  --accent-3: #8b5cf6;
+  --good: #10b981;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --code-bg: #0f172a;
+  --shadow-sm: 0 2px 8px rgba(30, 41, 99, 0.06);
+  --shadow: 0 4px 14px rgba(30, 41, 99, 0.08), 0 12px 32px rgba(30, 41, 99, 0.07);
+  --shadow-lg: 0 12px 40px rgba(30, 41, 99, 0.16);
+  --shadow-pop: 0 18px 50px rgba(79, 70, 229, 0.28);
+}
+[data-theme="white"] body {
+  background-image:
+    radial-gradient(circle at 10% -10%, rgba(79, 70, 229, 0.12), transparent 42%),
+    radial-gradient(circle at 92% 0%, rgba(6, 182, 212, 0.10), transparent 40%),
+    radial-gradient(circle at 50% 120%, rgba(139, 92, 246, 0.08), transparent 45%);
+}
+
+/* theme switcher button */
+.theme-toggle {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: var(--bg-2); color: var(--text-dim);
+  border: 1px solid var(--line-2); border-radius: 999px;
+  padding: 0.4rem 0.85rem; cursor: pointer;
+  font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.08em; font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.18s, color 0.18s, background 0.18s, transform 0.18s var(--pop-soft);
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
+.theme-toggle .theme-ico { font-size: 0.9rem; line-height: 1; }
+
 /* ------------------------------------------------------------- animations */
 /* Entrance animations for views and cards. Pure CSS: new DOM nodes created
  * by renderer.js replay the animation automatically. Two tiers:

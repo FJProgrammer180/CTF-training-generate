@@ -6,6 +6,16 @@
 <title>CTF Analyst Academy - offline challenge database</title>
 <meta name="description" content="A fully offline CTF training lab: 100+ challenges across 11 categories, 5 mystery campaigns, badges, XP, writeups and a procedural practice generator. All data is fictional.">
 <link rel="stylesheet" href="assets/css/style.css">
+<script>
+  /* Apply shared theme immediately to avoid a flash of the default theme.
+     Key "ctf-theme" is shared with the Portfolio site. */
+  (function () {
+    try {
+      var t = localStorage.getItem("ctf-theme") || "white";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body data-view="dashboard">
 
@@ -33,6 +43,10 @@
 
   <div class="topbar-tools">
     <input id="global-search" class="input search" type="search" placeholder="search the database... (Enter)" aria-label="search challenges">
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="switch theme" title="Switch theme">
+      <span class="theme-ico" id="theme-ico">🌙</span>
+      <span id="theme-label">NIGHT</span>
+    </button>
     <button id="nav-daily" class="btn tiny" type="button">DAILY</button>
     <button id="nav-random" class="btn tiny ghost" type="button">RANDOM</button>
     <div class="topbar-user" id="topbar-user" hidden>

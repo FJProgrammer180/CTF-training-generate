@@ -19,10 +19,82 @@
   --accent: #00ff88;
   --accent-2: #00d9ff;
   --warn: #ffb347;
+  /* rgb triplet versions of the accents, for rgba() calls across the file */
+  --ac-rgb: 0, 255, 136;
+  --ac2-rgb: 0, 217, 255;
   --radius: 10px;
   --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
   --mono: ui-monospace, "SF Mono", "SFMono-Regular", "Menlo", "Consolas", "DejaVu Sans Mono", monospace;
   --sans: -apple-system, "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------ themes */
+/* Shared with the CTF Academy via localStorage key "ctf-theme".
+   Default portfolio look stays dark (night); the three lighter themes
+   override the tokens. Terminal stays dark in every theme for contrast. */
+[data-theme="night"] {
+  --bg: #080B10;
+  --bg-2: #111820;
+  --bg-3: #0d131a;
+  --line: #1e2a38;
+  --line-2: #2a3a4c;
+  --text: #dbe7f0;
+  --text-dim: #8a9bb0;
+  --text-faint: #5a6b7e;
+  --accent: #00ff88;
+  --accent-2: #00d9ff;
+  --warn: #ffb347;
+  --ac-rgb: 0, 255, 136;
+  --ac2-rgb: 0, 217, 255;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+[data-theme="ocean"] {
+  --bg: #06141f;
+  --bg-2: #0d2230;
+  --bg-3: #133140;
+  --line: #1c4557;
+  --line-2: #24596e;
+  --text: #e0f2fe;
+  --text-dim: #8fc7d8;
+  --text-faint: #5a8a9c;
+  --accent: #22d3ee;
+  --accent-2: #38bdf8;
+  --warn: #ffb347;
+  --ac-rgb: 34, 211, 238;
+  --ac2-rgb: 56, 189, 248;
+  --shadow: 0 10px 40px rgba(0, 20, 40, 0.6);
+}
+[data-theme="blue"] {
+  --bg: #eef3fb;
+  --bg-2: #ffffff;
+  --bg-3: #e6ecf5;
+  --line: #d4ddf0;
+  --line-2: #b0bdd6;
+  --text: #1e2a3c;
+  --text-dim: #54627a;
+  --text-faint: #8794a8;
+  --accent: #2563eb;
+  --accent-2: #0ea5e9;
+  --warn: #d97706;
+  --ac-rgb: 37, 99, 235;
+  --ac2-rgb: 14, 165, 233;
+  --shadow: 0 10px 40px rgba(30, 58, 138, 0.12);
+}
+[data-theme="white"] {
+  --bg: #f7f8fb;
+  --bg-2: #ffffff;
+  --bg-3: #eef0f6;
+  --line: #e3e7f0;
+  --line-2: #c7cee0;
+  --text: #1b2138;
+  --text-dim: #5a6480;
+  --text-faint: #8b95b0;
+  --accent: #4f46e5;
+  --accent-2: #06b6d4;
+  --warn: #d97706;
+  --ac-rgb: 79, 70, 229;
+  --ac2-rgb: 6, 182, 212;
+  --shadow: 0 10px 40px rgba(30, 41, 99, 0.10);
 }
 
 * { box-sizing: border-box; }
@@ -49,8 +121,8 @@ body {
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(0, 217, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 217, 255, 0.05) 1px, transparent 1px);
+    linear-gradient(rgba(var(--ac2-rgb),, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--ac2-rgb),, 0.05) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 75%);
   -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 75%);
@@ -92,7 +164,7 @@ body {
   color: var(--accent);
   font-weight: 700;
   font-size: 1.05rem;
-  text-shadow: 0 0 12px rgba(0, 255, 136, 0.5);
+  text-shadow: 0 0 12px rgba(var(--ac-rgb),, 0.5);
 }
 .nav-name { color: var(--text-dim); font-size: 0.85rem; }
 .nav-links { display: flex; gap: 0.2rem; flex: 1; flex-wrap: wrap; }
@@ -109,8 +181,19 @@ body {
   transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
 .nav-btn:hover { color: var(--accent); border-color: var(--line-2); background: var(--bg-2); }
-.nav-btn.active { color: var(--accent); border-color: rgba(0, 255, 136, 0.4); background: rgba(0, 255, 136, 0.08); }
+.nav-btn.active { color: var(--accent); border-color: rgba(var(--ac-rgb),, 0.4); background: rgba(var(--ac-rgb),, 0.08); }
 .nav-cta { text-decoration: none; }
+.theme-toggle {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: var(--bg-2); color: var(--text-dim);
+  border: 1px solid var(--line-2); border-radius: 999px;
+  padding: 0.4rem 0.85rem; cursor: pointer;
+  font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.08em; font-weight: 700;
+  box-shadow: var(--shadow);
+  transition: border-color 0.18s, color 0.18s, transform 0.18s;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
+.theme-toggle .theme-ico { font-size: 0.9rem; line-height: 1; }
 .nav-toggle {
   display: none;
   flex-direction: column;
@@ -157,12 +240,12 @@ body {
   border-color: var(--accent);
   color: #04140d;
   font-weight: 700;
-  box-shadow: 0 0 0 rgba(0, 255, 136, 0);
+  box-shadow: 0 0 0 rgba(var(--ac-rgb),, 0);
   transition: box-shadow 0.2s, transform 0.1s, filter 0.15s;
 }
 .btn-primary:hover {
   color: #04140d;
-  box-shadow: 0 0 24px rgba(0, 255, 136, 0.35);
+  box-shadow: 0 0 24px rgba(var(--ac-rgb),, 0.35);
   filter: brightness(1.05);
 }
 .btn-ghost { background: transparent; }
@@ -248,7 +331,7 @@ main { position: relative; z-index: 2; }
   font-size: 0.8rem;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-.social-chip:hover { border-color: var(--accent-2); color: var(--accent-2); background: rgba(0, 217, 255, 0.06); }
+.social-chip:hover { border-color: var(--accent-2); color: var(--accent-2); background: rgba(var(--ac2-rgb),, 0.06); }
 .social-chip svg { color: currentColor; }
 
 /* hero terminal */
@@ -257,7 +340,7 @@ main { position: relative; z-index: 2; }
   border: 1px solid var(--line-2);
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: var(--shadow), 0 0 60px rgba(0, 217, 255, 0.08);
+  box-shadow: var(--shadow), 0 0 60px rgba(var(--ac2-rgb),, 0.08);
 }
 .term-bar {
   display: flex;
@@ -320,10 +403,10 @@ main { position: relative; z-index: 2; }
 .section-no {
   color: var(--accent);
   font-size: 0.9rem;
-  border: 1px solid rgba(0, 255, 136, 0.35);
+  border: 1px solid rgba(var(--ac-rgb),, 0.35);
   border-radius: 6px;
   padding: 0.2rem 0.6rem;
-  background: rgba(0, 255, 136, 0.06);
+  background: rgba(var(--ac-rgb),, 0.06);
 }
 .section-head h2 {
   margin: 0;
@@ -375,7 +458,7 @@ main { position: relative; z-index: 2; }
   position: absolute;
   inset: -2px;
   border-radius: 14px;
-  background: linear-gradient(140deg, rgba(0, 255, 136, 0.25), rgba(0, 217, 255, 0.25));
+  background: linear-gradient(140deg, rgba(var(--ac-rgb),, 0.25), rgba(var(--ac2-rgb),, 0.25));
   z-index: -1;
   filter: blur(18px);
   opacity: 0.6;
@@ -389,6 +472,7 @@ main { position: relative; z-index: 2; }
 }
 .about-text p { color: var(--text-dim); }
 .about-text strong { color: var(--text); }
+.about-social { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
 .about-list { list-style: none; padding: 0; margin: 0.5rem 0; }
 .about-list li {
   padding: 0.55rem 0;
@@ -398,7 +482,7 @@ main { position: relative; z-index: 2; }
 .tag {
   display: inline-block;
   padding: 0.1rem 0.55rem;
-  border: 1px solid rgba(0, 217, 255, 0.4);
+  border: 1px solid rgba(var(--ac2-rgb),, 0.4);
   border-radius: 999px;
   color: var(--accent-2);
   font-size: 0.78rem;
@@ -410,15 +494,15 @@ main { position: relative; z-index: 2; }
   max-width: 900px;
   margin: 0 auto 2.5rem;
   padding: 2.2rem;
-  background: linear-gradient(160deg, rgba(0, 255, 136, 0.05), rgba(0, 217, 255, 0.04));
-  border: 1px solid rgba(0, 255, 136, 0.25);
+  background: linear-gradient(160deg, rgba(var(--ac-rgb),, 0.05), rgba(var(--ac2-rgb),, 0.04));
+  border: 1px solid rgba(var(--ac-rgb),, 0.25);
   border-radius: 16px;
   text-align: center;
 }
 .project-badge {
   display: inline-block;
   padding: 0.3rem 0.9rem;
-  border: 1px solid rgba(0, 255, 136, 0.4);
+  border: 1px solid rgba(var(--ac-rgb),, 0.4);
   border-radius: 999px;
   color: var(--accent);
   font-size: 0.72rem;
@@ -474,9 +558,9 @@ main { position: relative; z-index: 2; }
   transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 .feature-card:hover {
-  border-color: rgba(0, 255, 136, 0.5);
+  border-color: rgba(var(--ac-rgb),, 0.5);
   transform: translateY(-3px);
-  box-shadow: 0 10px 30px rgba(0, 255, 136, 0.08);
+  box-shadow: 0 10px 30px rgba(var(--ac-rgb),, 0.08);
 }
 .feature-icon {
   display: inline-block;
@@ -586,7 +670,7 @@ main { position: relative; z-index: 2; }
   overflow: hidden;
   transition: border-color 0.15s, transform 0.15s;
 }
-.pcard:hover { border-color: rgba(0, 217, 255, 0.45); transform: translateY(-3px); }
+.pcard:hover { border-color: rgba(var(--ac2-rgb),, 0.45); transform: translateY(-3px); }
 .pcard-head {
   display: flex;
   align-items: center;
@@ -601,7 +685,7 @@ main { position: relative; z-index: 2; }
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   color: var(--accent-2);
-  border: 1px solid rgba(0, 217, 255, 0.35);
+  border: 1px solid rgba(var(--ac2-rgb),, 0.35);
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   white-space: nowrap;
@@ -667,7 +751,7 @@ main { position: relative; z-index: 2; }
   border-radius: var(--radius);
   transition: border-color 0.15s, transform 0.15s;
 }
-.skill-card:hover { border-color: rgba(0, 255, 136, 0.4); transform: translateY(-3px); }
+.skill-card:hover { border-color: rgba(var(--ac-rgb),, 0.4); transform: translateY(-3px); }
 .skill-name {
   font-family: var(--mono);
   color: var(--accent);
@@ -704,7 +788,7 @@ main { position: relative; z-index: 2; }
   border-radius: 50%;
   background: var(--bg);
   border: 2px solid var(--accent);
-  box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+  box-shadow: 0 0 10px rgba(var(--ac-rgb),, 0.5);
 }
 .tl-date {
   font-family: var(--mono);
@@ -737,7 +821,7 @@ main { position: relative; z-index: 2; }
   color: var(--text);
   transition: border-color 0.15s, transform 0.15s, background 0.15s;
 }
-.contact-card:hover { border-color: var(--accent); transform: translateX(4px); background: rgba(0, 255, 136, 0.04); }
+.contact-card:hover { border-color: var(--accent); transform: translateX(4px); background: rgba(var(--ac-rgb),, 0.04); }
 .contact-card svg { color: var(--accent); flex-shrink: 0; }
 .contact-card .cc-label { display: flex; flex-direction: column; }
 .contact-card .cc-name { font-size: 0.8rem; color: var(--text-faint); font-family: var(--mono); }
@@ -757,7 +841,7 @@ main { position: relative; z-index: 2; }
   color: var(--accent);
   letter-spacing: 0.3em;
   font-size: 0.95rem;
-  text-shadow: 0 0 18px rgba(0, 255, 136, 0.35);
+  text-shadow: 0 0 18px rgba(var(--ac-rgb),, 0.35);
 }
 .footer-meta { margin: 0; color: var(--text-faint); font-size: 0.78rem; }
 

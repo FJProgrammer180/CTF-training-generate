@@ -14,6 +14,53 @@
 (function () {
   "use strict";
 
+  /* --------------------------------------------------------- theme switcher */
+  /* Shared with the CTF Academy via localStorage key "ctf-theme": one switch
+     changes both sites. The portfolio defaults to the dark "night" theme. */
+  var THEME_KEY = "ctf-theme";
+  var THEMES = [
+    { id: "night", label: "NIGHT", ico: "🌙", ac: "0, 255, 136", ac2: "0, 217, 255" },
+    { id: "ocean", label: "OCEAN", ico: "🌊", ac: "34, 211, 238", ac2: "56, 189, 248" },
+    { id: "blue",  label: "BLUE",  ico: "🔵", ac: "37, 99, 235", ac2: "14, 165, 233" },
+    { id: "white", label: "WHITE", ico: "☀️", ac: "79, 70, 229", ac2: "6, 182, 212" }
+  ];
+  /* Particle canvas colors, updated when the theme changes */
+  var themeColors = { a: "0,255,136", a2: "0,217,255" };
+
+  function getTheme() {
+    return localStorage.getItem(THEME_KEY) || "night";
+  }
+  function findTheme(id) {
+    for (var i = 0; i < THEMES.length; i++) {
+      if (THEMES[i].id === id) return THEMES[i];
+    }
+    return THEMES[0];
+  }
+  function applyTheme(id) {
+    var t = findTheme(id);
+    document.documentElement.setAttribute("data-theme", t.id);
+    themeColors.a = t.ac.replace(/,\s*/g, ",");
+    themeColors.a2 = t.ac2.replace(/,\s*/g, ",");
+    var ico = document.getElementById("theme-ico");
+    var label = document.getElementById("theme-label");
+    if (ico) ico.textContent = t.ico;
+    if (label) label.textContent = t.label;
+  }
+  function initTheme() {
+    applyTheme(getTheme());
+    var btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.addEventListener("click", function cycleTheme() {
+        var cur = getTheme();
+        var idx = -1;
+        THEMES.forEach(function (t, i) { if (t.id === cur) idx = i; });
+        var next = THEMES[(idx + 1) % THEMES.length];
+        localStorage.setItem(THEME_KEY, next.id);
+        applyTheme(next.id);
+      });
+    }
+  }
+
   /* ---------------------------------------------------------------- data */
 
   /** Other projects gallery. Add entries here to add projects. */
@@ -83,14 +130,14 @@
     },
     {
       name: "Instagram",
-      value: "your-instagram-handle",
-      href: "",
+      value: "fajrian_adith",
+      href: "https://www.instagram.com/fajrian_adith/",
       icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>'
     },
     {
-      name: "Email",
-      value: "your-email@example.com",
-      href: "mailto:your-email@example.com",
+      name: "Gmail",
+      value: "fajriansyah.adi11@gmail.com",
+      href: "mailto:fajriansyah.adi11@gmail.com",
       icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>'
     }
   ];
@@ -208,7 +255,7 @@
         if (p.y < 0 || p.y > h) p.vy *= -1;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(0, 255, 136, 0.55)";
+        ctx.fillStyle = "rgba(" + themeColors.a + ", 0.55)";
         ctx.fill();
         for (var j = i + 1; j < particles.length; j++) {
           var q = particles[j];
@@ -218,7 +265,7 @@
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = "rgba(0, 217, 255, " + (0.14 * (1 - dist / 14000)).toFixed(3) + ")";
+            ctx.strokeStyle = "rgba(" + themeColors.a2 + ", " + (0.14 * (1 - dist / 14000)).toFixed(3) + ")";
             ctx.stroke();
           }
         }
@@ -419,6 +466,7 @@
   function boot() {
     var year = $("#year");
     if (year) year.textContent = new Date().getFullYear();
+    initTheme();
     typeTerminal();
     initParticles();
     initReveal();

@@ -2170,7 +2170,42 @@
    * Initialise event listeners on nav buttons, daily/random shortcuts,
    * global search, then evaluate badges and render the first view.
    */
+  /* ── Theme switcher (shared with Portfolio via localStorage key) ───────── */
+  var THEME_KEY = "ctf-theme";
+  var THEMES = [
+    { id: "night",  label: "NIGHT",  ico: "🌙" },
+    { id: "ocean",  label: "OCEAN",  ico: "🌊" },
+    { id: "blue",   label: "BLUE",   ico: "🔵" },
+    { id: "white",  label: "WHITE",  ico: "☀️" }
+  ];
+  function getTheme() {
+    return localStorage.getItem(THEME_KEY) || "white";
+  }
+  function applyTheme(id) {
+    var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+    document.documentElement.setAttribute("data-theme", t.id);
+    var ico = document.getElementById("theme-ico");
+    var label = document.getElementById("theme-label");
+    if (ico) ico.textContent = t.ico;
+    if (label) label.textContent = t.label;
+  }
+  function initTheme() {
+    applyTheme(getTheme());
+    var btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.addEventListener("click", function cycleTheme() {
+        var cur = getTheme();
+        var idx = -1;
+        THEMES.forEach(function (t, i) { if (t.id === cur) idx = i; });
+        var next = THEMES[(idx + 1) % THEMES.length];
+        localStorage.setItem(THEME_KEY, next.id);
+        applyTheme(next.id);
+      });
+    }
+  }
+
   function boot() {
+    initTheme();
     /* Attach click handlers to all nav buttons */
     Array.prototype.forEach.call(
       document.querySelectorAll(".nav-btn"),
