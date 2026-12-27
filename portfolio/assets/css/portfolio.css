@@ -97,6 +97,18 @@
   --shadow: 0 10px 40px rgba(30, 41, 99, 0.10);
 }
 
+/* smooth theme switching: a brief window where theme-affected colors animate
+ * instead of snapping. The class is added by portfolio.js right before the
+ * data-theme attribute changes and removed ~500ms later. The
+ * prefers-reduced-motion media query (transition: none !important) overrides
+ * this, so users who prefer no motion still get an instant switch. */
+html.theme-anim,
+html.theme-anim * {
+  transition: background-color 0.45s ease, color 0.45s ease,
+    border-color 0.45s ease, box-shadow 0.45s ease, background 0.45s ease,
+    fill 0.45s ease, stroke 0.45s ease, outline-color 0.45s ease;
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 

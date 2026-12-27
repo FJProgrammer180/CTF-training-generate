@@ -2628,11 +2628,19 @@
   }
   function applyTheme(id) {
     var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
-    document.documentElement.setAttribute("data-theme", t.id);
+    // Smooth transition: add the theme-anim class before switching so the
+    // color tokens animate instead of snapping, then remove it after the
+    // transition finishes (no lingering transitions on later interactions).
+    var root = document.documentElement;
+    root.classList.add("theme-anim");
+    root.setAttribute("data-theme", t.id);
     var ico = document.getElementById("theme-ico");
     var label = document.getElementById("theme-label");
     if (ico) ico.textContent = t.ico;
     if (label) label.textContent = t.label;
+    setTimeout(function removeThemeAnim() {
+      root.classList.remove("theme-anim");
+    }, 500);
   }
   function initTheme() {
     applyTheme(getTheme());
