@@ -502,7 +502,89 @@ textarea.notes { margin-top: 0.3rem; }
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-/* ------------------------------------------------------------- responsive */
+/* ------------------------------------------------------------- animations */
+/* Entrance animations for views and cards. Pure CSS: new DOM nodes created
+ * by renderer.js replay the animation automatically. All motion respects
+ * prefers-reduced-motion (see the media query at the end of this section). */
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes authFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes authIn {
+  from { opacity: 0; transform: translateY(22px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes barShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* staggered view/panel entrance */
+.view > *:not(.grid),
+.grid > *,
+.list > *,
+.stage-list > * {
+  animation: cardIn 0.45s ease both;
+}
+.view > *:not(.grid):nth-child(n+2) { animation-delay: 60ms; }
+.view > *:not(.grid):nth-child(n+3) { animation-delay: 120ms; }
+.view > *:not(.grid):nth-child(n+4) { animation-delay: 180ms; }
+.view > *:not(.grid):nth-child(n+5) { animation-delay: 240ms; }
+.grid > *:nth-child(n+2) { animation-delay: 40ms; }
+.grid > *:nth-child(n+3) { animation-delay: 80ms; }
+.grid > *:nth-child(n+4) { animation-delay: 120ms; }
+.grid > *:nth-child(n+5) { animation-delay: 160ms; }
+.grid > *:nth-child(n+6) { animation-delay: 200ms; }
+.grid > *:nth-child(n+7) { animation-delay: 240ms; }
+.grid > *:nth-child(n+8) { animation-delay: 280ms; }
+.list > *:nth-child(n+2) { animation-delay: 50ms; }
+.list > *:nth-child(n+3) { animation-delay: 100ms; }
+.list > *:nth-child(n+4) { animation-delay: 150ms; }
+.stage-list > *:nth-child(n+2) { animation-delay: 50ms; }
+.stage-list > *:nth-child(n+3) { animation-delay: 100ms; }
+
+/* auth gate: fade the screen, slide the card up */
+.auth-screen { animation: authFade 0.35s ease both; }
+.auth-card { animation: authIn 0.45s ease 0.05s both; }
+
+/* solved badge pop, toast slide-in, terminal caret blink */
+.solved-tag { animation: popIn 0.35s ease both; }
+.toast { animation: toastIn 0.25s ease-out both; }
+.terminal-prompt::after {
+  content: "\258D";
+  animation: blink 1.1s steps(1) infinite;
+  opacity: 0.7;
+}
+
+/* shimmer on progress bars (visual only, width transitions stay JS-driven) */
+.progress-bar {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background-size: 200% 100%;
+  animation: barShimmer 2.5s linear infinite;
+}
+
+/* ------------------------------------------------------------ responsive */
 @media (max-width: 900px) {
   .hud { order: 3; width: 100%; gap: 0.8rem; }
   .topbar-tools { order: 2; }
@@ -604,6 +686,14 @@ textarea.notes { margin-top: 0.3rem; }
   line-height: 1.55;
   margin: 0.95rem 0 0;
   text-align: center;
+}
+
+/* reduced motion: disable all entrance/looping animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 @media print {
