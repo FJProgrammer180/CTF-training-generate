@@ -140,6 +140,51 @@ main { padding: 1.2rem; max-width: 1400px; margin: 0 auto; }
 .hero-left { flex: 2 1 460px; }
 .hero-right { flex: 1 1 300px; }
 .hero h1 { letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+
+/* welcome banner */
+.welcome-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.5rem 0 0.9rem;
+  padding: 0.6rem 0.8rem;
+  background: linear-gradient(135deg, rgba(66, 99, 235, 0.08), rgba(12, 166, 120, 0.08));
+  border: 1px solid rgba(66, 99, 235, 0.3);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+}
+.welcome-label {
+  color: var(--accent);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.welcome-text { color: var(--text); }
+.welcome-text strong { color: var(--accent-2); }
+
+/* daily quote card */
+.quote-card {
+  position: relative;
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem 0.8rem 2.8rem;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent-2);
+  border-radius: var(--radius-sm);
+}
+.quote-mark {
+  position: absolute;
+  top: 0.1rem;
+  left: 0.7rem;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--accent-2);
+  opacity: 0.5;
+}
+.quote-text { margin: 0; color: var(--text); font-size: 0.92rem; font-style: italic; }
+.quote-by { margin: 0.4rem 0 0; color: var(--text-faint); font-size: 0.72rem; letter-spacing: 0.04em; }
 .hero-stats { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1rem 0; }
 .stat-card {
   background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius);

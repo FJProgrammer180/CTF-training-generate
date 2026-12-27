@@ -303,6 +303,29 @@
   //  VIEWS
   // ══════════════════════════════════════════════════════════════════════════
 
+  // ── Daily quotes ("kata kata harian") ───────────────────────────────────
+
+  /** Rotating analyst/hacker-themed quotes, one per day (deterministic). */
+  var DAILY_QUOTES = [
+    { text: "Every challenge solved is a checkpoint saved on your map.", by: "CTF Analyst Academy" },
+    { text: "Analysis is the art of asking the right questions.", by: "CTF Analyst Academy" },
+    { text: "Read the data, follow the trail, trust the evidence.", by: "CTF Analyst Academy" },
+    { text: "A hacker is cooked when the details stop hiding.", by: "CTF Analyst Academy" },
+    { text: "Learn by doing, win by thinking.", by: "CTF Analyst Academy" },
+    { text: "The flag is never hidden - only mislabeled.", by: "CTF Analyst Academy" },
+    { text: "Patience and curiosity: the analyst's sharpest tools.", by: "CTF Analyst Academy" },
+    { text: "Every error message is a hint waiting to be read.", by: "CTF Analyst Academy" },
+    { text: "Small steps, sharp focus, steady progress.", by: "CTF Analyst Academy" },
+    { text: "Verify before you trust - that is the analyst mindset.", by: "CTF Analyst Academy" }
+  ];
+
+  /** Pick the quote for today, stable for the whole day. */
+  function dailyQuote() {
+    var day = CTF.todayKey();
+    var idx = Math.abs(CTF.hashString(day)) % DAILY_QUOTES.length;
+    return DAILY_QUOTES[idx];
+  }
+
   // ── Dashboard View ──────────────────────────────────────────────────────
 
   /**
@@ -327,6 +350,14 @@
     host.appendChild(el("section", { class: "panel hero" }, [
       el("div", { class: "hero-left" }, [
         el("h1", { text: "CTF ANALYST ACADEMY" }),
+        el("div", { class: "welcome-banner" }, [
+          el("span", { class: "welcome-label mono", text: "// WELCOME" }),
+          el("span", { class: "welcome-text" }, [
+            document.createTextNode("Welcome to CTF Analyst, "),
+            el("strong", { text: CTF.activeUser() || "analyst" }),
+            document.createTextNode(" — make hacker cooked!")
+          ])
+        ]),
         el("p", {
           class: "lede",
           text: CTF.DB.length + " offline challenges across " +
@@ -334,6 +365,14 @@
             (CTF.CAMPAIGN_META || []).length + " multi-stage mystery campaigns, " +
             CTF.BADGES.length + " badges and a procedural practice generator."
         }),
+        (function () {
+          var q = dailyQuote();
+          return el("div", { class: "quote-card" }, [
+            el("span", { class: "quote-mark mono", text: "“" }),
+            el("p", { class: "quote-text", text: q.text }),
+            el("p", { class: "quote-by mono", text: "— " + q.by + " · " + CTF.todayKey() })
+          ]);
+        })(),
 
         /* Summary stat cards */
         el("div", { class: "hero-stats" }, [
