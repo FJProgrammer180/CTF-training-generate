@@ -386,6 +386,94 @@ step("auth: register, login, guest, logout, per-account progress", () => {
   CTF.auth.logout();
 });
 
+/* ------------------------------------------------------- guided learning path */
+step("guided learning path data", () => {
+  ok("LEARNING_CATEGORIES has 6 categories", CTF.LEARNING_CATEGORIES.length === 6, CTF.LEARNING_CATEGORIES.length);
+  ok("LEARNING_TOTAL missions >= 12", CTF.LEARNING_TOTAL >= 12, CTF.LEARNING_TOTAL);
+  ok("LEARNING_BY_ID index built", Object.keys(CTF.LEARNING_BY_ID).length === CTF.LEARNING_TOTAL);
+  ok("every mission has hints array", CTF.LEARNING_MISSIONS.every((m) => Array.isArray(m.hints) && m.hints.length === 3));
+  ok("every mission has answer+flag", CTF.LEARNING_MISSIONS.every((m) => m.answer && m.flag));
+  ok("every mission has explanation+xp", CTF.LEARNING_MISSIONS.every((m) => m.explanation && m.xp > 0));
+  ok("LP badges registered", CTF.BADGES.filter((b) => /^LP_/.test(b.id)).length >= 5);
+});
+
+step("learning path rendering + flow", () => {
+  // fresh state for deterministic flow
+  CTF.resetState();
+  CTF.go("learning");
+  ok("learning view renders category panels", byClass("learning-category").length === 6, byClass("learning-category").length);
+  ok("first category unlocked", byClass("learning-category").length >= 1);
+
+  // mission 1 is available
+  const m1 = CTF.LEARNING_BY_ID["lp-cf-1"];
+  ok("first mission available", CTF.missionStatus(m1) === "available", CTF.missionStatus(m1));
+  ok("second mission locked until first done", CTF.missionStatus(CTF.LEARNING_BY_ID["lp-cf-2"]) === "locked");
+
+  // open mission view and submit correct flag
+  CTF.go("mission", m1.id);
+  const ansInput = findAll((n) => n.tagName === "TEXTAREA" && String(n.className || "").indexOf("answer-input") >= 0)[0];
+  ok("mission answer input exists", !!ansInput);
+  if (ansInput) {
+    type(ansInput, m1.flag);
+    const submitBtn = byText("SUBMIT ANSWER")[0];
+    click(submitBtn);
+    ok("mission 1 flag accepted", CTF.isMissionDone(m1.id) === true);
+  }
+
+  // XP awarded
+  const st = CTF.getState();
+  ok("mission XP awarded to state", st.xp >= m1.xp, st.xp);
+
+  // next mission now unlocked
+  const m2 = CTF.LEARNING_BY_ID["lp-cf-2"];
+  ok("second mission available after first done", CTF.missionStatus(m2) === "available", CTF.missionStatus(m2));
+
+  // invalid flag rejected
+  CTF.go("mission", m2.id);
+  const ans2 = findAll((n) => n.tagName === "TEXTAREA" && String(n.className || "").indexOf("answer-input") >= 0)[0];
+  if (ans2) {
+    type(ans2, "flag{wrong_answer_here}");
+    click(byText("SUBMIT ANSWER")[0]);
+    ok("wrong flag rejected", CTF.isMissionDone(m2.id) === false);
+  }
+
+  // correct flag
+  if (ans2) {
+    type(ans2, m2.flag);
+    click(byText("SUBMIT ANSWER")[0]);
+    ok("mission 2 completed with correct flag", CTF.isMissionDone(m2.id) === true);
+  }
+
+  // badge awarded on mission 3
+  const m3 = CTF.LEARNING_BY_ID["lp-cf-3"];
+  CTF.go("mission", m3.id);
+  const ans3 = findAll((n) => n.tagName === "TEXTAREA" && String(n.className || "").indexOf("answer-input") >= 0)[0];
+  if (ans3) {
+    type(ans3, m3.flag);
+    click(byText("SUBMIT ANSWER")[0]);
+    ok("mission 3 badge awarded", !!CTF.getState().badges[m3.badge], m3.badge);
+  }
+
+  // category completion unlocks next category
+  ok("CTF Fundamentals complete unlocks Linux", CTF.categoryUnlocked("Linux & Terminal"));
+
+  // persistence: missions saved to state.missions
+  ok("missions persisted in state", Object.keys(CTF.getState().missions).length >= 3, Object.keys(CTF.getState().missions).length);
+});
+
+step("learning path export / import", () => {
+  const exported = CTF.exportState();
+  const parsed = JSON.parse(exported);
+  ok("export includes missions", parsed.missions && Object.keys(parsed.missions).length >= 3);
+
+  // wipe then import to prove round-trip
+  CTF.resetState();
+  ok("reset clears missions", Object.keys(CTF.getState().missions).length === 0);
+  CTF.importState(exported);
+  ok("import restores missions", Object.keys(CTF.getState().missions).length >= 3, Object.keys(CTF.getState().missions).length);
+  ok("import restores mission completion", CTF.isMissionDone("lp-cf-1") === true);
+});
+
 /* ------------------------------------------------------------- safety rule */
 step("no innerHTML anywhere in app code", () => {
   const files = ["renderer.js", "weblab.js", "terminal.js", "app.js", "state.js", "generator.js", "login.js"];

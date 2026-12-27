@@ -647,6 +647,49 @@ textarea.notes { margin-top: 0.4rem; }
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 999px; border: 3px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
+/* ------------------------------------------------------------- learning path */
+/* Guided Learning Path UI: dashboard, categories, mission rows and states. */
+.learning-hero .panel-head h2 {
+  background: linear-gradient(120deg, var(--accent), var(--accent-3) 50%, var(--accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+.learning-category.complete { border-left: 6px solid var(--good); }
+.learning-category.locked { opacity: 0.72; }
+
+/* mission rows inside the stage-list */
+.mission-row {
+  align-items: flex-start;
+}
+.mission-status-ico {
+  flex: 0 0 auto;
+  width: 34px; height: 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px;
+  font-size: 1rem; font-weight: 800;
+  border: 2px solid var(--line-2);
+  background: var(--bg-3);
+  color: var(--text-faint);
+}
+.mission-row.mission-available { border-color: var(--accent); cursor: pointer; }
+.mission-row.mission-available .mission-status-ico {
+  border-color: var(--accent); color: var(--accent);
+  background: rgba(79, 70, 229, 0.08);
+}
+.mission-row.mission-available:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow-pop); }
+.mission-row.mission-completed { border-left: 6px solid var(--good); }
+.mission-row.mission-completed .mission-status-ico {
+  border-color: var(--good); color: var(--good);
+  background: rgba(16, 185, 129, 0.10);
+}
+.mission-row.mission-locked { opacity: 0.6; cursor: not-allowed; }
+
+.mission-title { font-weight: 800; font-size: 1rem; }
+.mission-meta { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+.mission-row .mission-status-ico { margin-top: 0.1rem; }
+
+.solved-zone-inner { display: flex; flex-direction: column; gap: 0.5rem; }
+
 /* ------------------------------------------------------------------ themes */
 /* Theme switcher: 4 themes via [data-theme] on <html>. The chosen theme is
  * persisted in localStorage under the shared key "ctf-theme", which both the
