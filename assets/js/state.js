@@ -108,7 +108,8 @@
       noHintStreak: 0,
       sessions: 0,
       lastPlayed: null,
-      generatorSolved: 0
+      generatorSolved: 0,
+      guideDone: false
     };
   }
 

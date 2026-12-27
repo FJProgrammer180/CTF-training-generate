@@ -53,9 +53,10 @@
     hintsUsed: 0,
     revealed: [false, false, false],
     attempts: 0,
-    missionHints: {},         // learning-path mission id -> hints used
-    missionAttempts: {},      // learning-path mission id -> attempts,
-    handles: null,            // artifact handles (terminal / labs)
+    missionHints: {}, // learning-path mission id -> hints used
+    missionAttempts: {}, // learning-path mission id -> attempts,
+    guidePrompted: false, // first-run guide already shown this entry
+    handles: null, // artifact handles (terminal / labs)
     lastResult: null,
     toastTimer: null
   };
@@ -2507,6 +2508,9 @@
       default:
         viewDashboard(host);
     }
+
+    /* First-run guide: shows once when a learner enters the lab. */
+    maybeShowGuide();
   }
   CTF.render = render;
 
@@ -2657,6 +2661,177 @@
     }
   }
 
+  /* ── First-run lab guide ─────────────────────────────────────────────────
+   * Shown automatically the first time a learner enters the lab (signed in
+   * and guideDone is false). Explains how the LAB works and what each part
+   * of the dashboard does. Dismissing it (Got it or Skip) sets guideDone so
+   * it never nags again; the GUIDE button in the topbar reopens it anytime. */
+
+  var GUIDE_STEPS = [
+    {
+      icon: "🧪",
+      title: "WELCOME TO THE LAB",
+      body: "CTF Analyst Academy is a fully simulated training lab. Every host, " +
+        "identity, credential and flag is fictional - nothing here touches a " +
+        "real system. Your job is to learn analyst thinking: classify, " +
+        "correlate, verify, document.",
+      bullets: [
+        "Terminals, web labs and forensics are all safe simulations.",
+        "Hostnames use the .invalid TLD; addresses are documentation IPs.",
+        "Progress is saved in this browser only."
+      ]
+    },
+    {
+      icon: "🎯",
+      title: "HOW THE LAB WORKS",
+      body: "Each challenge hands you a scenario, a briefing with evidence, " +
+        "and a flag to recover. Read the objective, study the artifact, then " +
+        "submit your answer.",
+      bullets: [
+        "Answers are validated automatically (case, spaces and quotes are ignored).",
+        "Use the 3-tier hint system if you are stuck - hints cost XP.",
+        "A correct solve awards XP, points and can unlock badges."
+      ]
+    },
+    {
+      icon: "📊",
+      title: "YOUR DASHBOARD",
+      body: "The dashboard is your command centre. The HUD at the top tracks " +
+        "your level, XP, points, solved count and badges in real time.",
+      bullets: [
+        "DAILY - today's deterministic challenge, same for everyone.",
+        "RANDOM - an unsolved challenge picked for you.",
+        "CONTINUE - jump back into your next unsolved challenge.",
+        "PRACTICE GENERATOR - procedurally generated challenges, endless replay."
+      ]
+    },
+    {
+      icon: "🧭",
+      title: "NAVIGATION & TOOLS",
+      body: "The nav bar moves between the main areas of the lab, and the " +
+        "topbar holds your tools.",
+      bullets: [
+        "CHALLENGES, MYSTERY ARCHIVE, PRACTICE, BADGES, PROGRESS, LEARNING, ABOUT.",
+        "The search bar filters the whole database by name.",
+        "The theme toggle cycles 4 looks - one switch syncs the Portfolio too."
+      ]
+    },
+    {
+      icon: "🛡",
+      title: "PROGRESS & SAFETY",
+      body: "Everything you earn stays local. When you are ready, explore the " +
+        "Guided Learning Path - a curated, progression-gated curriculum.",
+      bullets: [
+        "PROGRESS lets you export and import a JSON backup of your save.",
+        "Data is local to this browser and does not sync across devices.",
+        "The LAB is a simulation: safe to explore, built for learning."
+      ]
+    }
+  ];
+
+  var guideOverlay = null;
+  var guideStep = 0;
+
+  function closeGuide(markDone) {
+    if (!guideOverlay) return;
+    if (guideOverlay.parentNode) guideOverlay.parentNode.removeChild(guideOverlay);
+    guideOverlay = null;
+    guideStep = 0;
+    /* Closing the guide is remembered for this account ("ingat ini baik baik"):
+       finishing or skipping both count, so it never auto-shows again. */
+    var st = CTF.getState();
+    if (markDone || st.guideDone !== true) {
+      st.guideDone = true;
+      CTF.saveState();
+    }
+    /* Allow the auto-prompt to fire again on the next session/login. */
+    ui.guidePrompted = false;
+  }
+
+  function showGuide() {
+    if (guideOverlay) return;
+    guideStep = 0;
+
+    var dots = GUIDE_STEPS.map(function (_, i) {
+      return el("span", { class: "guide-dot" });
+    });
+
+    var bodyHost = el("div", { class: "guide-body" });
+    var counter = el("span", { class: "guide-counter mono", text: "1 / " + GUIDE_STEPS.length });
+
+    function renderStep() {
+      var step = GUIDE_STEPS[guideStep];
+      clear(bodyHost);
+      bodyHost.appendChild(el("div", { class: "guide-icon", text: step.icon }));
+      bodyHost.appendChild(el("h2", { class: "guide-title", text: step.title }));
+      bodyHost.appendChild(el("p", { class: "guide-text", text: step.body }));
+      if (step.bullets && step.bullets.length) {
+        bodyHost.appendChild(el("ul", { class: "guide-bullets" },
+          step.bullets.map(function (b) {
+            return el("li", { text: b });
+          })
+        ));
+      }
+      counter.textContent = (guideStep + 1) + " / " + GUIDE_STEPS.length;
+      dots.forEach(function (d, i) {
+        d.className = "guide-dot" + (i === guideStep ? " active" : "");
+      });
+      nextBtn.textContent = guideStep === GUIDE_STEPS.length - 1 ? "GOT IT" : "NEXT";
+      backBtn.disabled = guideStep === 0;
+    }
+
+    var backBtn = el("button", {
+      class: "btn tiny ghost",
+      text: "BACK",
+      onclick: function handleGuideBack() {
+        if (guideStep > 0) { guideStep--; renderStep(); }
+      }
+    });
+    var nextBtn = el("button", {
+      class: "btn primary",
+      text: "NEXT",
+      onclick: function handleGuideNext() {
+        if (guideStep >= GUIDE_STEPS.length - 1) {
+          closeGuide(true);
+        } else {
+          guideStep++;
+          renderStep();
+        }
+      }
+    });
+    var skipBtn = el("button", {
+      class: "btn tiny ghost",
+      text: "SKIP",
+      onclick: function handleGuideSkip() { closeGuide(true); }
+    });
+
+    var card = el("div", { class: "guide-card" }, [
+      el("div", { class: "guide-head" }, [counter, skipBtn]),
+      bodyHost,
+      el("div", { class: "guide-dots" }, dots),
+      el("div", { class: "guide-actions" }, [backBtn, nextBtn])
+    ]);
+
+    guideOverlay = el("div", { class: "guide-overlay", role: "dialog", "aria-modal": "true", "aria-label": "lab guide" }, [card]);
+    guideOverlay.addEventListener("click", function handleOverlayClick(event) {
+      if (event.target === guideOverlay) closeGuide(true);
+    });
+    document.body.appendChild(guideOverlay);
+    renderStep();
+  }
+
+  /* Show the guide once per entry: signed in, not yet done, not already open. */
+  function maybeShowGuide() {
+    if (guideOverlay) return;
+    if (!CTF.activeUser()) return;
+    if (CTF.getState().guideDone) return;
+    if (ui.guidePrompted) return;
+    ui.guidePrompted = true;
+    showGuide();
+  }
+  CTF.showGuide = showGuide;
+  CTF.closeGuide = closeGuide;
+
   function boot() {
     initTheme();
     /* Attach click handlers to all nav buttons */
@@ -2687,6 +2862,14 @@
         } else {
           toast("Nothing matches that filter.");
         }
+      });
+    }
+
+    /* Lab guide shortcut: reopens the first-run guide anytime */
+    var guideBtn = $("#nav-guide");
+    if (guideBtn) {
+      guideBtn.addEventListener("click", function handleGuideNavClick() {
+        showGuide();
       });
     }
 
