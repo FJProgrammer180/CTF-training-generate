@@ -53,6 +53,8 @@
     hintsUsed: 0,
     revealed: [false, false, false],
     attempts: 0,
+    missionHints: {},         // learning-path mission id -> hints used
+    missionAttempts: {},      // learning-path mission id -> attempts,
     handles: null,            // artifact handles (terminal / labs)
     lastResult: null,
     toastTimer: null
@@ -303,6 +305,29 @@
   //  VIEWS
   // ══════════════════════════════════════════════════════════════════════════
 
+  // ── Daily quotes ("kata kata harian") ───────────────────────────────────
+
+  /** Rotating analyst/hacker-themed quotes, one per day (deterministic). */
+  var DAILY_QUOTES = [
+    { text: "Every challenge solved is a checkpoint saved on your map.", by: "CTF Analyst Academy" },
+    { text: "Analysis is the art of asking the right questions.", by: "CTF Analyst Academy" },
+    { text: "Read the data, follow the trail, trust the evidence.", by: "CTF Analyst Academy" },
+    { text: "A hacker is cooked when the details stop hiding.", by: "CTF Analyst Academy" },
+    { text: "Learn by doing, win by thinking.", by: "CTF Analyst Academy" },
+    { text: "The flag is never hidden - only mislabeled.", by: "CTF Analyst Academy" },
+    { text: "Patience and curiosity: the analyst's sharpest tools.", by: "CTF Analyst Academy" },
+    { text: "Every error message is a hint waiting to be read.", by: "CTF Analyst Academy" },
+    { text: "Small steps, sharp focus, steady progress.", by: "CTF Analyst Academy" },
+    { text: "Verify before you trust - that is the analyst mindset.", by: "CTF Analyst Academy" }
+  ];
+
+  /** Pick the quote for today, stable for the whole day. */
+  function dailyQuote() {
+    var day = CTF.todayKey();
+    var idx = Math.abs(CTF.hashString(day)) % DAILY_QUOTES.length;
+    return DAILY_QUOTES[idx];
+  }
+
   // ── Dashboard View ──────────────────────────────────────────────────────
 
   /**
@@ -327,6 +352,14 @@
     host.appendChild(el("section", { class: "panel hero" }, [
       el("div", { class: "hero-left" }, [
         el("h1", { text: "CTF ANALYST ACADEMY" }),
+        el("div", { class: "welcome-banner" }, [
+          el("span", { class: "welcome-label mono", text: "// WELCOME" }),
+          el("span", { class: "welcome-text" }, [
+            document.createTextNode("Welcome to CTF Analyst, "),
+            el("strong", { text: CTF.activeUser() || "analyst" }),
+            document.createTextNode(" — make hacker cooked!")
+          ])
+        ]),
         el("p", {
           class: "lede",
           text: CTF.DB.length + " offline challenges across " +
@@ -334,6 +367,14 @@
             (CTF.CAMPAIGN_META || []).length + " multi-stage mystery campaigns, " +
             CTF.BADGES.length + " badges and a procedural practice generator."
         }),
+        (function () {
+          var q = dailyQuote();
+          return el("div", { class: "quote-card" }, [
+            el("span", { class: "quote-mark mono", text: "“" }),
+            el("p", { class: "quote-text", text: q.text }),
+            el("p", { class: "quote-by mono", text: "— " + q.by + " · " + CTF.todayKey() })
+          ]);
+        })(),
 
         /* Summary stat cards */
         el("div", { class: "hero-stats" }, [
@@ -773,6 +814,49 @@
 
       if (index === 0) {
         /* Center the title line */
+        var leftPad = new Array(Math.floor((boxWidth - line.length) / 2 + 1)).join(" ");
+        outputLines.push("| " + leftPad + line + padding + " |");
+      } else {
+        outputLines.push("| " + line + padding + " |");
+      }
+    });
+
+    outputLines.push(horizontalRule);
+    return outputLines.join("\n");
+  }
+
+  /**
+   * Build the ASCII success box shown when a Guided Learning Path mission
+   * is completed. Shows XP, bonuses and any badge awarded.
+   * @param {Object} award   - Result from CTF.completeMission.
+   * @param {Object} mission - The mission object.
+   * @returns {string} Boxed ASCII text.
+   */
+  function asciiMissionBox(award, mission) {
+    var lines = [
+      "MISSION COMPLETE",
+      "",
+      "FLAG ACCEPTED",
+      "+" + award.xp + " XP",
+      "MISSION: " + mission.title
+    ];
+
+    if (award.badge) {
+      lines.push("BADGE: " + award.badge.icon + " " + award.badge.name);
+    }
+
+    var longestLineLength = Math.max.apply(null, lines.map(function (line) {
+      return line.length;
+    }));
+    var MIN_BOX_WIDTH = 34;
+    var boxWidth = Math.max(longestLineLength, MIN_BOX_WIDTH);
+
+    var horizontalRule = "+" + new Array(boxWidth + 3).join("-") + "+";
+    var outputLines = [horizontalRule];
+
+    lines.forEach(function (line, index) {
+      var padding = new Array(Math.max(0, boxWidth - line.length + 1)).join(" ");
+      if (index === 0) {
         var leftPad = new Array(Math.floor((boxWidth - line.length) / 2 + 1)).join(" ");
         outputLines.push("| " + leftPad + line + padding + " |");
       } else {
@@ -1766,6 +1850,398 @@
     host.appendChild(dataPanel);
   }
 
+  // ── Guided Learning Path Views ───────────────────────────────────────────
+
+  /**
+   * Render the Guided Learning Path dashboard: overall progress, per-category
+   * progress bars, and a mission list with completed / available / locked
+   * states. Clicking an available mission opens the mission detail view.
+   * @param {Element} host - Container element.
+   */
+  function viewLearning(host) {
+    var progress = CTF.learningProgress();
+    var totalDone = progress.reduce(function (sum, cat) { return sum + cat.done; }, 0);
+    var totalMissions = CTF.LEARNING_TOTAL;
+    var pct = totalMissions ? Math.round((totalDone / totalMissions) * 100) : 0;
+
+    // ── Overall progress header ──
+
+    var current = CTF.currentMission();
+    host.appendChild(el("section", { class: "panel learning-hero" }, [
+      el("div", { class: "panel-head" }, [
+        el("h2", { text: "GUIDED LEARNING PATH" })
+      ]),
+      el("p", {
+        class: "lede",
+        text: "A curated curriculum that builds analyst skills step by step. " +
+          "Complete each mission to unlock the next. Every scenario, host and " +
+          "artifact here is fictional and simulated."
+      }),
+      el("div", { class: "hero-stats" }, [
+        statCard("PATH", totalDone + " / " + totalMissions, pct + "% complete"),
+        statCard("CURRENT", current ? "IN PROGRESS" : "COMPLETE", current ? current.title : "all missions done"),
+        statCard("CATEGORIES", progress.filter(function (c) { return c.complete; }).length + " / " + progress.length, "fully cleared")
+      ])
+    ]));
+
+    // ── Overall progress bar ──
+
+    host.appendChild(el("section", { class: "panel" }, [
+      el("div", { class: "panel-head" }, [el("h2", { text: "OVERALL PROGRESS" })]),
+      el("div", { class: "bar-row" }, [
+        el("span", { class: "bar-label", text: "Learning Path" }),
+        el("div", { class: "progress wide" }, [
+          el("div", { class: "progress-bar", style: "width:" + pct + "%" })
+        ]),
+        el("span", { class: "mono bar-value", text: pct + "%" })
+      ])
+    ]));
+
+    // ── Category sections ──
+
+    progress.forEach(function (cat) {
+      var catMissions = CTF.LEARNING_BY_CATEGORY[cat.id] || [];
+      var catPct = cat.total ? Math.round((cat.done / cat.total) * 100) : 0;
+
+      var catPanel = el("section", {
+        class: "panel learning-category" + (cat.complete ? " complete" : "") +
+          (cat.unlocked ? "" : " locked")
+      }, [
+        el("div", { class: "panel-head" }, [
+          el("div", {}, [
+            el("h2", { text: cat.icon + " " + cat.id }),
+            el("p", { class: "lede", text: cat.blurb })
+          ]),
+          el("span", {
+            class: "mono bar-value",
+            text: cat.done + "/" + cat.total
+          })
+        ]),
+        el("div", { class: "bar-row" }, [
+          el("span", { class: "bar-label", text: cat.complete ? "COMPLETE" : "PROGRESS" }),
+          el("div", { class: "progress wide" }, [
+            el("div", { class: "progress-bar", style: "width:" + catPct + "%" })
+          ]),
+          el("span", { class: "mono bar-value", text: catPct + "%" })
+        ])
+      ]);
+
+      if (!cat.unlocked) {
+        catPanel.appendChild(el("div", {
+          class: "empty mono",
+          text: "🔒 Locked - complete the previous category to unlock."
+        }));
+      }
+
+      // Mission rows
+      var missionList = el("div", { class: "stage-list" });
+      catMissions.forEach(function (mission) {
+        var status = CTF.missionStatus(mission);
+        var statusIcon = status === "completed" ? "✓" : (status === "available" ? "▶" : "🔒");
+        var statusText = status === "completed" ? "COMPLETED" : (status === "available" ? "AVAILABLE" : "LOCKED");
+
+        var row = el("div", {
+          class: "stage-row mission-row mission-" + status + (status === "completed" ? " solved" : ""),
+          role: "button",
+          tabindex: status === "available" ? "0" : "-1",
+          onclick: status === "available" ? function () { go("mission", mission.id); } : null,
+          onkeydown: status === "available" ? function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              go("mission", mission.id);
+            }
+          } : null
+        }, [
+          el("span", { class: "mission-status-ico", text: statusIcon }),
+          el("div", { class: "stage-title" }, [
+            el("div", { class: "mission-title", text: mission.title }),
+            el("div", { class: "mission-meta" }, [
+              difficultyChip(mission.difficulty),
+              el("span", { class: "chip xp", text: mission.xp + " xp" }),
+              el("span", { class: "chip mono", text: mission.id })
+            ])
+          ]),
+          el("span", { class: "stage-state", text: statusText })
+        ]);
+
+        missionList.appendChild(row);
+      });
+
+      catPanel.appendChild(missionList);
+      host.appendChild(catPanel);
+    });
+
+    // ── Data note ──
+
+    host.appendChild(el("section", { class: "panel" }, [
+      el("div", { class: "panel-head" }, [el("h2", { text: "YOUR PROGRESS (LOCAL ONLY)" })]),
+      el("p", {
+        class: "lede",
+        text: "Learning Path progress is saved in this browser's localStorage " +
+          "(" + CTF.storageBackend + ") and survives reloads. It does not " +
+          "automatically sync between devices. Use the export / import backup " +
+          "on the PROGRESS page to move your progress between browsers."
+      })
+    ]));
+  }
+
+  /**
+   * Render the detail view for a single Guided Learning Path mission:
+   * scenario, objective, briefing, hints, answer input, validation,
+   * explanation on completion, and XP/badge rewards.
+   * @param {Element} host - Container element.
+   * @param {Object} mission - Mission object from CTF.LEARNING_MISSIONS.
+   */
+  function viewMission(host, mission) {
+    if (!mission) {
+      host.appendChild(el("div", {
+        class: "panel empty",
+        text: "That mission is not in the learning path."
+      }));
+      return;
+    }
+
+    var alreadyDone = CTF.isMissionDone(mission.id);
+    var localHints = ui.missionHints || (ui.missionHints = {});
+    if (localHints[mission.id] === undefined) localHints[mission.id] = 0;
+    if (ui.missionAttempts === undefined) ui.missionAttempts = {};
+    if (ui.missionAttempts[mission.id] === undefined) ui.missionAttempts[mission.id] = 0;
+    var hintsUsed = localHints[mission.id];
+    var attempts = ui.missionAttempts[mission.id];
+
+    // ── Header ──
+
+    host.appendChild(el("section", { class: "panel challenge-head" }, [
+      el("div", { class: "crumbs" }, [
+        el("button", {
+          class: "btn tiny ghost",
+          text: "<- BACK TO LEARNING",
+          onclick: function handleBackClick() { go("learning"); }
+        }),
+        el("button", {
+          class: "btn tiny ghost",
+          text: mission.category,
+          onclick: function handleCatClick() { go("learning"); }
+        })
+      ]),
+      el("div", { class: "challenge-title-row" }, [
+        el("h1", { text: mission.title }),
+        alreadyDone ? el("span", { class: "solved-tag", text: "COMPLETED" }) : null
+      ]),
+      el("div", { class: "card-meta" }, [
+        el("span", { class: "chip cat", text: mission.category }),
+        difficultyChip(mission.difficulty),
+        el("span", { class: "chip xp", text: mission.xp + " xp" }),
+        el("span", { class: "chip mono", text: mission.id })
+      ]),
+      el("div", { class: "objective" }, [
+        el("span", { class: "objective-label", text: "LEARNING OBJECTIVE" }),
+        el("span", { class: "objective-text", text: mission.objective })
+      ])
+    ]));
+
+    // ── Scenario ──
+
+    host.appendChild(el("section", { class: "panel" }, [
+      el("div", { class: "panel-head" }, [el("h2", { text: "SCENARIO" })]),
+      el("p", { class: "lede", text: mission.scenario })
+    ]));
+
+    // ── Briefing / evidence ──
+
+    host.appendChild(el("section", { class: "panel" }, [
+      el("div", { class: "panel-head" }, [el("h2", { text: "BRIEFING & EVIDENCE" })]),
+      el("pre", { class: "mono briefing", text: mission.brief })
+    ]));
+
+    // ── Answer submission ──
+
+    var answerPanel = el("section", { class: "panel answer-panel" }, [
+      el("div", { class: "panel-head" }, [el("h2", { text: "SUBMIT YOUR ANSWER" })])
+    ]);
+
+    var feedbackZone = el("div", { class: "feedback" });
+    var solvedZone = el("div", { class: "solved-zone" });
+
+    var answerInput = el("textarea", {
+      class: "input mono answer-input",
+      rows: "2",
+      spellcheck: "false",
+      "aria-label": "your answer",
+      placeholder: "FLAG{...} or the exact value the briefing asks for"
+    });
+
+    answerPanel.appendChild(el("div", { class: "answer-row" }, [
+      answerInput,
+      el("button", {
+        class: "btn primary big",
+        text: "SUBMIT ANSWER",
+        onclick: submitMissionAnswer
+      })
+    ]));
+    answerPanel.appendChild(el("div", {
+      class: "answer-help mono",
+      text: "Ctrl/Cmd + Enter submits. Comparison ignores case, spaces, underscores and quotes."
+    }));
+    answerInput.addEventListener("keydown", function handleKeydown(event) {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        submitMissionAnswer();
+      }
+    });
+    answerPanel.appendChild(feedbackZone);
+    answerPanel.appendChild(solvedZone);
+    host.appendChild(answerPanel);
+
+    // ── Hints ──
+
+    var hintsPanel = el("section", { class: "panel" }, [
+      el("div", { class: "panel-head" }, [
+        el("h2", { text: "HINTS" }),
+        el("span", { class: "mono hint-state", text: "" })
+      ])
+    ]);
+    var hintStateLabel = hintsPanel.querySelector(".hint-state");
+    var hintPenalties = ["free", "-10% of points", "-25% of points"];
+
+    function refreshHintState() {
+      var remaining = (mission.hints || []).length - hintsUsed;
+      hintStateLabel.textContent =
+        hintsUsed + " of " + (mission.hints || []).length + " used  |  " +
+        (remaining > 0 ? remaining + " hint(s) left" : "all hints used");
+    }
+
+    (mission.hints || []).forEach(function (hintText, hintIndex) {
+      var hintBody = el("div", { class: "hint-body mono", text: hintText });
+      hintBody.style.display = "none";
+
+      var hintButton = el("button", {
+        class: "btn tiny",
+        text: "HINT " + (hintIndex + 1) + " (free)",
+        onclick: function handleHintClick() {
+          if (hintsUsed > hintIndex) {
+            hintBody.style.display = hintBody.style.display === "none" ? "block" : "none";
+            return;
+          }
+          if (hintsUsed < hintIndex) return;
+
+          var confirmed = true;
+          try { confirmed = root.confirm("Reveal hint " + (hintIndex + 1) + "?\n\n" + hintPenalties[hintIndex] + "."); } catch (e) { confirmed = true; }
+          if (!confirmed) return;
+
+          localHints[mission.id] = Math.max(localHints[mission.id], hintIndex + 1);
+          hintsUsed = localHints[mission.id];
+          hintBody.style.display = "block";
+          hintButton.textContent = "HINT " + (hintIndex + 1) + " (shown)";
+          refreshHintState();
+        }
+      });
+
+      var hintRowClass = "hint-row" + (hintsUsed > hintIndex ? " revealed" : "");
+      hintsPanel.appendChild(el("div", { class: hintRowClass }, [hintButton, hintBody]));
+      if (hintsUsed > hintIndex) hintBody.style.display = "block";
+    });
+    refreshHintState();
+    host.appendChild(hintsPanel);
+
+    // ── Submit logic ──
+
+    function submitMissionAnswer() {
+      var userAnswer = answerInput.value;
+      var isCorrect = CTF.checkAnswer(mission, userAnswer);
+      attempts++;
+      ui.missionAttempts[mission.id] = attempts;
+
+      if (isCorrect) {
+        var award = CTF.completeMission(mission, {
+          hintsUsed: hintsUsed,
+          attempts: attempts
+        });
+
+        clear(feedbackZone);
+        if (award.repeat) {
+          feedbackZone.appendChild(el("div", {
+            class: "ok-line",
+            text: "Already completed - no duplicate award."
+          }));
+        } else {
+          feedbackZone.appendChild(el("div", {
+            class: "ok-line",
+            text: "CORRECT on attempt " + attempts + ".  +" + award.xp + " XP"
+          }));
+          if (award.bonuses && award.bonuses.length) {
+            award.bonuses.forEach(function (b) {
+              feedbackZone.appendChild(el("div", { class: "ok-line", text: "  " + b.label + "  +" + b.xp + " XP" }));
+            });
+          }
+          if (award.badge) {
+            feedbackZone.appendChild(el("div", { class: "ok-line", text: "  " + award.badge.icon + "  " + award.badge.name + " unlocked!" }));
+          }
+          if (award.level) {
+            feedbackZone.appendChild(el("div", { class: "ok-line", text: "  Level " + award.level.level + " (" + award.level.into + "/" + award.level.needed + " XP)" }));
+          }
+
+          clear(solvedZone);
+          solvedZone.appendChild(el("div", { class: "solved-zone-inner" }, [
+            el("pre", { class: "mono ascii-box", text: asciiMissionBox(award, mission) }),
+            el("div", { class: "solved-actions" }, [
+              el("button", {
+                class: "btn primary",
+                text: "EXPLANATION",
+                onclick: function handleExpClick() { showExplanation(); }
+              }),
+              el("button", {
+                class: "btn",
+                text: "NEXT MISSION",
+                onclick: function handleNextClick() {
+                  var next = CTF.nextMission(mission.id);
+                  if (next) { go("mission", next.id); }
+                  else { toast("You have completed the entire Guided Learning Path!"); go("learning"); }
+                }
+              }),
+              el("button", {
+                class: "btn ghost",
+                text: "BACK TO LEARNING",
+                onclick: function handleBackClick() { go("learning"); }
+              })
+            ])
+          ]));
+
+          if (award.badge) announceBadges([award.badge]);
+          renderHud();
+        }
+      } else {
+        clear(feedbackZone);
+        feedbackZone.appendChild(el("div", {
+          class: "bad-line",
+          text: "Not accepted yet (attempt " + attempts + "). Re-read the briefing."
+        }));
+        if (attempts >= 2 && hintsUsed === 0) {
+          feedbackZone.appendChild(el("div", {
+            class: "hint-nudge",
+            text: "Two attempts in - a hint is available, free of XP penalty."
+          }));
+        }
+      }
+    }
+
+    // ── Explanation (shown after completion) ──
+
+    var explanationPanel = el("section", { class: "panel" }, [
+      el("div", { class: "panel-head" }, [el("h2", { text: "EXPLANATION" })])
+    ]);
+    var explanationBody = el("div", { class: "writeup-body" });
+    explanationPanel.appendChild(explanationBody);
+    host.appendChild(explanationPanel);
+
+    function showExplanation() {
+      clear(explanationBody);
+      explanationBody.appendChild(el("p", { class: "writeup-text", text: mission.explanation }));
+    }
+
+    if (alreadyDone) showExplanation();
+  }
+
   // ── Practice Generator View ─────────────────────────────────────────────
 
   /**
@@ -2016,6 +2492,14 @@
         viewPractice(host);
         break;
 
+      case "learning":
+        viewLearning(host);
+        break;
+
+      case "mission":
+        viewMission(host, CTF.LEARNING_BY_ID[ui.param]);
+        break;
+
       case "about":
         viewAbout(host);
         break;
@@ -2131,7 +2615,42 @@
    * Initialise event listeners on nav buttons, daily/random shortcuts,
    * global search, then evaluate badges and render the first view.
    */
+  /* ── Theme switcher (shared with Portfolio via localStorage key) ───────── */
+  var THEME_KEY = "ctf-theme";
+  var THEMES = [
+    { id: "night",  label: "NIGHT",  ico: "🌙" },
+    { id: "ocean",  label: "OCEAN",  ico: "🌊" },
+    { id: "blue",   label: "BLUE",   ico: "🔵" },
+    { id: "white",  label: "WHITE",  ico: "☀️" }
+  ];
+  function getTheme() {
+    return localStorage.getItem(THEME_KEY) || "white";
+  }
+  function applyTheme(id) {
+    var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+    document.documentElement.setAttribute("data-theme", t.id);
+    var ico = document.getElementById("theme-ico");
+    var label = document.getElementById("theme-label");
+    if (ico) ico.textContent = t.ico;
+    if (label) label.textContent = t.label;
+  }
+  function initTheme() {
+    applyTheme(getTheme());
+    var btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.addEventListener("click", function cycleTheme() {
+        var cur = getTheme();
+        var idx = -1;
+        THEMES.forEach(function (t, i) { if (t.id === cur) idx = i; });
+        var next = THEMES[(idx + 1) % THEMES.length];
+        localStorage.setItem(THEME_KEY, next.id);
+        applyTheme(next.id);
+      });
+    }
+  }
+
   function boot() {
+    initTheme();
     /* Attach click handlers to all nav buttons */
     Array.prototype.forEach.call(
       document.querySelectorAll(".nav-btn"),

@@ -28,7 +28,8 @@ const CTF_INDEX_SCENARIOS = [
     'login-bad',   // wrong password -> flash + attempt counter
     'guest-ok',    // one-click guest -> guest#xxxx session + store marker
     'spa-in',      // signed-in: chip name, __CTF_PHP__ boot, escaped output
-    'logout',      // ?action=logout -> session destroyed + PRG
+    'logout',      // ?action=logout&csrf=... -> session destroyed + PRG
+    'logout-bad-csrf', // forged logout link -> session survives + PRG
 ];
 
 /** Success paths end in ctf_redirect_here() -> exit, so the reporter must be
@@ -43,7 +44,7 @@ function ctf_idx_run(string $sc): void
     putenv('CTF_AUTH_DATA_DIR=' . $dataDir);
 
     $preErrors = [];
-    $expectExit = in_array($sc, ['register-ok', 'login-ok', 'guest-ok', 'logout'], true);
+    $expectExit = in_array($sc, ['register-ok', 'login-ok', 'guest-ok', 'logout', 'logout-bad-csrf'], true);
 
     // ── Request + session setup (as a browser would have it) ────────────────
     $_SERVER['REQUEST_METHOD'] = 'GET';
@@ -129,7 +130,13 @@ function ctf_idx_run(string $sc): void
         case 'logout':
             $_SESSION['user'] = 'alice';
             $_SESSION['display'] = 'alice';
-            $_GET['action'] = 'logout';
+            $_GET = ['action' => 'logout', 'csrf' => $csrf];
+            break;
+
+        case 'logout-bad-csrf':
+            $_SESSION['user'] = 'alice';
+            $_SESSION['display'] = 'alice';
+            $_GET = ['action' => 'logout', 'csrf' => 'deadbeef'];
             break;
 
         default:
@@ -276,7 +283,7 @@ function ctf_idx_run(string $sc): void
                 if (strpos($out, 'id="topbar-user"') === false) {
                     $fail('topbar chip missing entirely');
                 }
-                foreach (['__CTF_PHP__', '"name":"alice"', 'index.php?action=logout',
+                foreach (['__CTF_PHP__', '"name":"alice"', 'action=logout\\u0026csrf=',
                            '<script src="assets/js/login.js"></script>'] as $needle) {
                     if (strpos($out, $needle) === false) {
                         $fail("SPA response is missing \"{$needle}\"");
@@ -292,6 +299,12 @@ function ctf_idx_run(string $sc): void
             case 'logout':
                 if ($sessionUser !== null) {
                     $fail('logout left a user in the session');
+                }
+                break;
+
+            case 'logout-bad-csrf':
+                if ($sessionUser !== 'alice') {
+                    $fail('logout without a valid csrf must not destroy the session');
                 }
                 break;
         }

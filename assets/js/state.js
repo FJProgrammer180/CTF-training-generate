@@ -101,6 +101,7 @@
       points: 0,
       solved: {},            // id -> { at, points, xp, hintsUsed, attempts, perfect, firstSolve, daily, generated }
       badges: {},            // id -> { at }
+      missions: {},          // learning-path mission id -> { at, xp, hintsUsed, attempts }
       daily: {},             // "YYYY-MM-DD" -> challenge id
       dailyDone: {},         // "YYYY-MM-DD" -> true
       writeups: {},          // id -> learner notes (markdown-ish plain text)
@@ -136,6 +137,7 @@
       // Ensure nested objects are never null/undefined after merge
       state.solved = parsed.solved || {};
       state.badges = parsed.badges || {};
+      state.missions = parsed.missions || {};
       state.daily = parsed.daily || {};
       state.dailyDone = parsed.dailyDone || {};
       state.writeups = parsed.writeups || {};
@@ -502,6 +504,197 @@
 
   /** @constant {number} CATEGORY_BADGE_THRESHOLD - Solves needed per category badge */
   var CATEGORY_BADGE_THRESHOLD = 5;
+
+  // ── Guided Learning Path ────────────────────────────────────────────────
+
+  /**
+   * Checks whether a Guided Learning Path mission is completed.
+   * @param {string} missionId - Mission id (e.g. "lp-cf-1")
+   * @returns {boolean} True if the mission is recorded as completed
+   */
+  CTF.isMissionDone = function (missionId) {
+    return !!state.missions[missionId];
+  };
+
+  /**
+   * Returns the completion records for every completed mission, keyed by id.
+   * @returns {Object} id -> { at, xp, hintsUsed, attempts }
+   */
+  CTF.completedMissions = function () {
+    return state.missions || {};
+  };
+
+  /**
+   * Returns the completion status of a mission: "completed", "available",
+   * or "locked". A mission is available when its category is unlocked and the
+   * previous mission in the same category is completed (first mission of a
+   * category is available once the category itself is unlocked).
+   * @param {Object} mission - Mission object from CTF.LEARNING_MISSIONS
+   * @returns {string} "completed" | "available" | "locked"
+   */
+  CTF.missionStatus = function (mission) {
+    if (!mission) return "locked";
+    if (CTF.isMissionDone(mission.id)) return "completed";
+
+    var catMissions = (CTF.LEARNING_BY_CATEGORY || {})[mission.category] || [];
+    var idx = catMissions.findIndex(function (m) { return m.id === mission.id; });
+    if (idx < 0) return "locked";
+
+    // First mission of the category: category must be unlocked
+    if (idx === 0) {
+      return CTF.categoryUnlocked(mission.category) ? "available" : "locked";
+    }
+
+    // Later mission: previous mission in the category must be completed
+    var prev = catMissions[idx - 1];
+    return CTF.isMissionDone(prev.id) ? "available" : "locked";
+  };
+
+  /**
+   * Determines whether a curriculum category is unlocked. The first category
+   * is always unlocked; each later category unlocks once the previous
+   * category is fully completed. The Final Analyst Mission unlocks after all
+   * earlier categories are fully completed.
+   * @param {string} categoryId - Category id
+   * @returns {boolean} True if the category is unlocked
+   */
+  CTF.categoryUnlocked = function (categoryId) {
+    var cats = CTF.LEARNING_CATEGORIES || [];
+    var idx = cats.findIndex(function (c) { return c.id === categoryId; });
+    if (idx <= 0) return true;
+
+    var prevCat = cats[idx - 1];
+    var prevMissions = (CTF.LEARNING_BY_CATEGORY || {})[prevCat.id] || [];
+    return prevMissions.every(function (m) { return CTF.isMissionDone(m.id); });
+  };
+
+  /**
+   * Returns per-category completion progress for the Guided Learning Path.
+   * @returns {Array} Array of { id, icon, blurb, total, done, complete, unlocked }
+   */
+  CTF.learningProgress = function () {
+    return (CTF.LEARNING_CATEGORIES || []).map(function (cat) {
+      var missions = (CTF.LEARNING_BY_CATEGORY || {})[cat.id] || [];
+      var done = missions.filter(function (m) { return CTF.isMissionDone(m.id); }).length;
+      return {
+        id: cat.id,
+        icon: cat.icon,
+        blurb: cat.blurb,
+        total: missions.length,
+        done: done,
+        complete: missions.length > 0 && done === missions.length,
+        unlocked: CTF.categoryUnlocked(cat.id)
+      };
+    });
+  };
+
+  /**
+   * Returns the next available mission after a given mission, walking
+   * the curriculum in category order. Returns null if there is no next.
+   * @param {string} missionId - Current mission id.
+   * @returns {Object|null} The next mission object or null.
+   */
+  CTF.nextMission = function (missionId) {
+    var all = CTF.LEARNING_MISSIONS || [];
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id === missionId) {
+        // Look ahead for the next mission that is now unlocked/available
+        for (var j = i + 1; j < all.length; j++) {
+          var status = CTF.missionStatus(all[j]);
+          if (status === "available") return all[j];
+        }
+        return null;
+      }
+    }
+    return null;
+  };
+
+  /**
+   * Returns the first mission that is currently available (in progress).
+   * @returns {Object|null} The mission object or null if none available
+   */
+  CTF.currentMission = function () {
+    var cats = CTF.LEARNING_CATEGORIES || [];
+    for (var i = 0; i < cats.length; i++) {
+      var missions = (CTF.LEARNING_BY_CATEGORY || {})[cats[i].id] || [];
+      for (var j = 0; j < missions.length; j++) {
+        if (CTF.missionStatus(missions[j]) === "available") {
+          return missions[j];
+        }
+      }
+    }
+    return null;
+  };
+
+  /**
+   * Records completion of a Guided Learning Path mission, awards XP and any
+   * mission badge, and unlocks the next mission. Mirrors recordSolve's
+   * persistence so progress survives reloads.
+   * @param {Object} mission - Mission object
+   * @param {Object} [opts] - { hintsUsed, attempts }
+   * @returns {Object} { repeat, xp, badge, level, already }
+   */
+  CTF.completeMission = function (mission, opts) {
+    opts = opts || {};
+    if (!mission) return { repeat: true, already: true, xp: 0, badge: null };
+
+    var already = !!state.missions[mission.id];
+    if (already) {
+      return {
+        repeat: true,
+        already: true,
+        xp: 0,
+        badge: null,
+        previous: state.missions[mission.id]
+      };
+    }
+
+    var hintsUsed = Math.min(3, opts.hintsUsed || 0);
+    var attempts = Math.max(1, opts.attempts || 1);
+    var xp = mission.xp || 0;
+
+    // Optional no-hint bonus to encourage independent solving
+    var bonuses = [];
+    if (hintsUsed === 0) {
+      var bonus = Math.round(xp * 0.1);
+      if (bonus > 0) {
+        xp += bonus;
+        bonuses.push({ label: "NO HINT", xp: bonus });
+      }
+    }
+
+    state.xp += xp;
+
+    state.missions[mission.id] = {
+      at: new Date().toISOString(),
+      xp: xp,
+      hintsUsed: hintsUsed,
+      attempts: attempts
+    };
+
+    // Award mission badge if defined and not already earned
+    var newBadge = null;
+    if (mission.badge && !state.badges[mission.badge]) {
+      state.badges[mission.badge] = { at: new Date().toISOString() };
+      var desc = (CTF.BADGES || []).filter(function (b) {
+        return b.id === mission.badge;
+      })[0];
+      if (desc) newBadge = desc;
+    }
+
+    CTF.saveState();
+
+    return {
+      repeat: false,
+      already: false,
+      xp: xp,
+      bonuses: bonuses,
+      badge: newBadge,
+      level: CTF.levelFromXp(state.xp),
+      hintsUsed: hintsUsed,
+      attempts: attempts
+    };
+  };
 
   CTF.BADGE_RULES = {
     // ── Milestone badges ──

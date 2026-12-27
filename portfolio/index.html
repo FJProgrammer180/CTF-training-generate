@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fajriansyah Adithama — Developer Portfolio</title>
+<meta name="description" content="Fajriansyah Adithama — Developer | Technology Enthusiast | Cybersecurity & CTF Learner. Portfolio featuring CTF Analyst Academy, an original browser-based CTF training platform.">
+<meta name="keywords" content="developer portfolio, Fajriansyah Adithama, CTF, cybersecurity, web development, CTF Analyst Academy">
+<meta property="og:title" content="Fajriansyah Adithama — Developer Portfolio">
+<meta property="og:description" content="Developer | Technology Enthusiast | Cybersecurity & CTF Learner. Featuring CTF Analyst Academy.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/css/portfolio.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23080B10'/%3E%3Ctext x='50' y='68' font-size='52' font-family='monospace' text-anchor='middle' fill='%2300FF88'%3E%7E%3C/text%3E%3C/svg%3E">
+<script>
+  /* Apply shared theme immediately to avoid a flash.
+     Key "ctf-theme" is shared with the CTF Academy. Default: night. */
+  (function () {
+    try {
+      var t = localStorage.getItem("ctf-theme") || "night";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<!-- animated grid background + particle canvas -->
+<div class="grid-bg" aria-hidden="true"></div>
+<canvas id="particles" aria-hidden="true"></canvas>
+
+<!-- ============================================================== NAV -->
+<header class="nav" id="nav">
+  <a class="nav-brand" href="#home">
+    <span class="nav-mark mono">~/</span>
+    <span class="nav-name mono">fajriansyah</span>
+  </a>
+  <nav class="nav-links" aria-label="main">
+    <a href="#home" class="nav-btn active" data-nav>HOME</a>
+    <a href="#about" class="nav-btn" data-nav>ABOUT</a>
+    <a href="#project" class="nav-btn" data-nav>PROJECT</a>
+    <a href="#story" class="nav-btn" data-nav>STORY</a>
+    <a href="#projects" class="nav-btn" data-nav>PROJECTS</a>
+    <a href="#skills" class="nav-btn" data-nav>SKILLS</a>
+    <a href="#journey" class="nav-btn" data-nav>JOURNEY</a>
+    <a href="#contact" class="nav-btn" data-nav>CONTACT</a>
+  </nav>
+  <a class="btn btn-primary btn-sm nav-cta" href="https://jutaiicmkdewlkrareqn.functions.supabase.co/ctf-academy/" target="_blank" rel="noopener">ENTER CTF ACADEMY</a>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="switch theme" title="Switch theme">
+    <span class="theme-ico" id="theme-ico">🌙</span>
+    <span id="theme-label">NIGHT</span>
+  </button>
+  <button class="nav-toggle" id="nav-toggle" aria-label="toggle menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<main>
+
+<!-- ============================================================== HERO -->
+<section class="hero" id="home">
+  <div class="hero-grid">
+    <div class="hero-text">
+      <p class="hero-eyebrow mono"><span class="dot"></span> DEVELOPER PORTFOLIO</p>
+      <h1 class="hero-title">BUILDING IDEAS<br><span class="grad">INTO REALITY</span>.</h1>
+      <p class="hero-name mono">FAJRIANSYAH ADITHAMA</p>
+      <p class="hero-role">Developer | Technology Enthusiast | Cybersecurity &amp; CTF Learner</p>
+      <p class="hero-desc">I build digital experiences, experiment with technology, and develop projects that turn ideas into functional software.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="https://jutaiicmkdewlkrareqn.functions.supabase.co/ctf-academy/" target="_blank" rel="noopener">ENTER CTF ACADEMY</a>
+        <a class="btn btn-ghost btn-lg" href="#about">ABOUT ME</a>
+      </div>
+      <div class="hero-social">
+        <a class="social-chip" href="https://github.com/FJProgrammer180" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 .5C5.4.5 0 5.9 0 12.6c0 5.3 3.4 9.8 8.2 11.4.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.6.3 2.8.1 3.1.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.8-1.6 8.2-6.1 8.2-11.4C24 5.9 18.6.5 12 .5z"/></svg>
+          <span class="mono">GitHub</span>
+        </a>
+        <a class="social-chip" href="https://www.instagram.com/fajrian_adith/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+          <span class="mono">Instagram</span>
+        </a>
+        <a class="social-chip" href="mailto:fajriansyah.adi11@gmail.com" aria-label="Email" title="Email">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <span class="mono">Gmail</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- animated terminal intro -->
+    <div class="hero-terminal" aria-hidden="true">
+      <div class="term-bar">
+        <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+        <span class="term-title mono">fajriansyah@portfolio:~</span>
+      </div>
+      <pre class="term-body mono" id="hero-term"><span class="term-cursor">_</span></pre>
+    </div>
+  </div>
+  <a href="#about" class="hero-scroll mono" aria-label="scroll down">scroll ↓</a>
+</section>
+
+<!-- ============================================================== ABOUT -->
+<section class="section" id="about">
+  <div class="section-head reveal">
+    <span class="section-no mono">01</span>
+    <h2>ABOUT ME</h2>
+  </div>
+  <div class="about-grid">
+    <div class="about-photo reveal">
+      <div class="photo-frame">
+        <img src="assets/img/fajriansyah-adithama.jpg" alt="Fajriansyah Adithama" width="720" height="900">
+        <span class="photo-glow" aria-hidden="true"></span>
+      </div>
+      <p class="photo-caption mono">— Fajriansyah Adithama</p>
+    </div>
+    <div class="about-text reveal">
+      <!-- EDITABLE: replace with your own introduction -->
+      <p>Hi, I'm <strong>Fajriansyah Adithama</strong> — a developer who enjoys turning ideas into working software. I work with programming, web technologies, and technical experimentation, and I have a strong interest in cybersecurity and CTF (Capture The Flag) learning.</p>
+      <p>My focus is on building practical, well-crafted projects: from interactive web applications to technical learning platforms that help people practice and grow.</p>
+
+      <h3 class="sub-head mono">// INTERESTS</h3>
+      <ul class="about-list">
+        <!-- EDITABLE: adjust to your real interests -->
+        <li><span class="mono tag">programming</span> — experimenting with languages, tools and building software from scratch.</li>
+        <li><span class="mono tag">technology</span> — exploring how systems work and learning new technologies continuously.</li>
+        <li><span class="mono tag">cybersecurity</span> — studying defensive concepts, analysis and security fundamentals.</li>
+        <li><span class="mono tag">ctf</span> — solving challenges and practicing analyst-style problem solving.</li>
+      </ul>
+
+      <h3 class="sub-head mono">// DEVELOPMENT JOURNEY</h3>
+      <!-- EDITABLE: replace with your real journey -->
+      <p>My development journey started with learning the fundamentals of programming and web development, then growing into building complete applications — designing the interface, implementing the functionality, and deploying the result. I keep learning, building and iterating on real projects.</p>
+
+      <h3 class="sub-head mono">// FUTURE AMBITIONS</h3>
+      <!-- EDITABLE: replace with your real goals -->
+      <p>Continuing to build meaningful software, deepening my technical skills, and contributing to projects that combine development with security-aware, educational value.</p>
+
+      <h3 class="sub-head mono">// FIND ME ONLINE</h3>
+      <div class="about-social">
+        <a class="social-chip" href="https://www.instagram.com/fajrian_adith/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+          <span class="mono">Instagram · @fajrian_adith</span>
+        </a>
+        <a class="social-chip" href="mailto:fajriansyah.adi11@gmail.com" aria-label="Gmail" title="Gmail">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <span class="mono">Gmail · fajriansyah.adi11</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== FEATURED PROJECT -->
+<section class="section" id="project">
+  <div class="section-head reveal">
+    <span class="section-no mono">02</span>
+    <h2>FEATURED PROJECT</h2>
+  </div>
+
+  <div class="project-hero reveal">
+    <div class="project-badge mono">FLAGSHIP PROJECT · ORIGINAL WORK</div>
+    <h3 class="project-title">CTF ANALYST ACADEMY</h3>
+    <p class="project-tagline">"Think Like an Analyst. Learn Through Challenges."</p>
+    <p class="project-desc">
+      A browser-based educational CTF platform designed to help users develop analytical thinking
+      through interactive cybersecurity-themed challenges and simulated investigation environments.
+    </p>
+    <div class="project-actions">
+      <a class="btn btn-primary btn-lg" href="https://jutaiicmkdewlkrareqn.functions.supabase.co/ctf-academy/" target="_blank" rel="noopener">VISIT LIVE PROJECT</a>
+      <a class="btn btn-ghost btn-lg" href="https://github.com/FJProgrammer180/CTF-training-generate" target="_blank" rel="noopener">VIEW SOURCE CODE</a>
+    </div>
+  </div>
+
+  <!-- application screenshot -->
+  <div class="screenshot reveal">
+    <div class="screenshot-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="screenshot-url mono">jutaiicmkdewlkrareqn.functions.supabase.co/ctf-academy</span>
+    </div>
+    <img src="assets/img/ctf-academy-screenshot.png" alt="CTF Analyst Academy dashboard showing the interactive challenge interface" width="1600" height="1000">
+  </div>
+
+  <!-- feature highlights -->
+  <div class="container">
+    <h3 class="sub-head mono reveal">// FEATURE HIGHLIGHTS</h3>
+    <div class="feature-grid reveal">
+      <div class="feature-card"><span class="feature-icon">▤</span><h4>Interactive Dashboard</h4><p>A central hub to track your activity, progress and lab sessions at a glance.</p></div>
+      <div class="feature-card"><span class="feature-icon">▤</span><h4>Challenge Database</h4><p>A structured collection of challenges across multiple categories, ready to explore.</p></div>
+      <div class="feature-card"><span class="feature-icon">⌕</span><h4>Search, Daily &amp; Random</h4><p>Find challenges fast with search, plus daily and random challenge discovery.</p></div>
+      <div class="feature-card"><span class="feature-icon">⌂</span><h4>Mystery Archive</h4><p>A campaign-style archive that guides learning through themed challenge paths.</p></div>
+      <div class="feature-card"><span class="feature-icon">⚙</span><h4>Practice Environment</h4><p>A procedural generator that creates fresh practice challenges on demand.</p></div>
+      <div class="feature-card"><span class="feature-icon">▲</span><h4>XP &amp; Level Progression</h4><p>Gain XP, level up and track your growth as you complete challenges.</p></div>
+      <div class="feature-card"><span class="feature-icon">★</span><h4>Achievement Badges</h4><p>Earn badges for milestones and keep a record of what you have accomplished.</p></div>
+      <div class="feature-card"><span class="feature-icon">≈</span><h4>Learning Progress Tracking</h4><p>Per-account progress tracking so your learning is saved and organized.</p></div>
+      <div class="feature-card"><span class="feature-icon">⚇</span><h4>Account &amp; Guest Access</h4><p>Create an account for separate progress, or jump straight in as a guest.</p></div>
+      <div class="feature-card"><span class="feature-icon">⌘</span><h4>Simulated Terminal</h4><p>An in-browser simulated terminal for hands-on, risk-free practice.</p></div>
+      <div class="feature-card"><span class="feature-icon">🌐</span><h4>Simulated Web Labs</h4><p>Interactive web lab simulations to learn concepts safely in the browser.</p></div>
+      <div class="feature-card"><span class="feature-icon">⛁</span><h4>Simulated SQL Labs</h4><p>Practice SQL concepts against a simulated environment — no real database.</p></div>
+    </div>
+
+    <div class="project-meta-grid">
+      <div class="meta-block reveal">
+        <h4 class="meta-title mono">// TECHNOLOGIES USED</h4>
+        <ul class="meta-list">
+          <li><span class="mono tag">HTML5</span><span class="mono dim">structure &amp; semantics</span></li>
+          <li><span class="mono tag">CSS3</span><span class="mono dim">responsive interface</span></li>
+          <li><span class="mono tag">Vanilla JavaScript</span><span class="mono dim">app logic &amp; interactions</span></li>
+          <li><span class="mono tag">PHP</span><span class="mono dim">server-side auth &amp; sessions</span></li>
+          <li><span class="mono tag">Supabase</span><span class="mono dim">hosting &amp; deployment</span></li>
+        </ul>
+      </div>
+      <div class="meta-block reveal">
+        <h4 class="meta-title mono">// DEVELOPMENT OBJECTIVES</h4>
+        <!-- EDITABLE: adjust to your real objectives -->
+        <ul class="meta-list">
+          <li>Provide an interactive, browser-based learning experience for CTF fundamentals.</li>
+          <li>Practice analytical thinking through structured, simulated challenges.</li>
+          <li>Keep every environment educational, fictional and safe to explore.</li>
+        </ul>
+      </div>
+      <div class="meta-block reveal">
+        <h4 class="meta-title mono">// KEY DESIGN DECISIONS</h4>
+        <!-- EDITABLE: adjust to your real decisions -->
+        <ul class="meta-list">
+          <li>Everything runs in the browser — no external dependencies required.</li>
+          <li>All data is fictional; all environments are simulations.</li>
+          <li>Clear progress systems (XP, levels, badges) to motivate learning.</li>
+        </ul>
+      </div>
+      <div class="meta-block reveal">
+        <h4 class="meta-title mono">// MY CONTRIBUTION</h4>
+        <!-- EDITABLE: adjust to your real contribution -->
+        <ul class="meta-list">
+          <li>Designed and developed the complete platform as an original project.</li>
+          <li>Implemented the challenge database, generator, labs and progress systems.</li>
+          <li>Built and deployed the live application end to end.</li>
+        </ul>
+      </div>
+      <div class="meta-block reveal">
+        <h4 class="meta-title mono">// PROJECT STATUS</h4>
+        <ul class="meta-list">
+          <li><span class="status-live">● LIVE</span> <span class="mono dim">deployed and publicly accessible</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="principle-bar reveal">
+      <span class="mono">PRINCIPLES:</span>
+      <span class="mono tag">Fictional training data only</span>
+      <span class="mono tag">Simulated environments</span>
+      <span class="mono tag">Educational &amp; defensive learning</span>
+      <span class="mono tag">No real-world targets or credentials</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== DEVELOPMENT STORY -->
+<section class="section" id="story">
+  <div class="section-head reveal">
+    <span class="section-no mono">03</span>
+    <h2>PROJECT DEVELOPMENT STORY</h2>
+  </div>
+  <div class="story-grid">
+    <article class="story-card reveal">
+      <span class="story-no mono">01</span>
+      <h4>THE IDEA</h4>
+      <!-- EDITABLE -->
+      <p>The idea behind CTF Analyst Academy was to build a platform where learning cybersecurity concepts happens through doing — solving challenges and exploring simulated environments, rather than only reading.</p>
+    </article>
+    <article class="story-card reveal">
+      <span class="story-no mono">02</span>
+      <h4>THE PROBLEM</h4>
+      <!-- EDITABLE -->
+      <p>There was a need for an interactive learning experience for cybersecurity and CTF fundamentals: a safe, browser-based place to practice analysis and problem solving without real-world risk.</p>
+    </article>
+    <article class="story-card reveal">
+      <span class="story-no mono">03</span>
+      <h4>THE SOLUTION</h4>
+      <!-- EDITABLE -->
+      <p>A challenge-based platform with simulated environments and learning progression — structured challenges, a practice generator, simulated labs, and progress systems that grow with the learner.</p>
+    </article>
+    <article class="story-card reveal">
+      <span class="story-no mono">04</span>
+      <h4>THE DEVELOPMENT</h4>
+      <!-- EDITABLE -->
+      <p>The platform was developed as a browser-based application: a semantic HTML structure, a responsive CSS interface, JavaScript application logic for interactions and simulations, a server-side auth layer, and deployment to a public host.</p>
+    </article>
+    <article class="story-card reveal">
+      <span class="story-no mono">05</span>
+      <h4>THE RESULT</h4>
+      <!-- EDITABLE -->
+      <p>The finished application is live and functional: a complete, interactive CTF training platform that anyone can open and explore in the browser, with progress tracking and one-click guest access.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============================================================== OTHER PROJECTS -->
+<section class="section" id="projects">
+  <div class="section-head reveal">
+    <span class="section-no mono">04</span>
+    <h2>OTHER PROJECTS</h2>
+  </div>
+  <p class="lede reveal">An expandable project gallery. Filter by category, expand a card to see details. Add your own projects in <span class="mono">portfolio.js</span> (the <span class="mono">PROJECTS</span> array) — no other changes needed.</p>
+
+  <div class="filter-bar reveal" id="project-filters" role="tablist" aria-label="project categories"></div>
+  <div class="project-gallery" id="project-gallery"></div>
+</section>
+
+<!-- ============================================================== SKILLS -->
+<section class="section" id="skills">
+  <div class="section-head reveal">
+    <span class="section-no mono">05</span>
+    <h2>TECHNICAL SKILLS</h2>
+  </div>
+  <p class="lede reveal">Skill areas I work with and continue to develop. Descriptions are editable in <span class="mono">portfolio.js</span> (the <span class="mono">SKILLS</span> array).</p>
+  <div class="skill-grid" id="skill-grid"></div>
+</section>
+
+<!-- ============================================================== LEARNING JOURNEY -->
+<section class="section" id="journey">
+  <div class="section-head reveal">
+    <span class="section-no mono">06</span>
+    <h2>LEARNING JOURNEY</h2>
+  </div>
+  <p class="lede reveal">A timeline of my continuous learning journey. Milestones are editable in <span class="mono">portfolio.js</span> (the <span class="mono">JOURNEY</span> array) — add new entries anytime.</p>
+  <div class="timeline" id="timeline"></div>
+</section>
+
+<!-- ============================================================== CONTACT -->
+<section class="section" id="contact">
+  <div class="section-head reveal">
+    <span class="section-no mono">07</span>
+    <h2>CONTACT</h2>
+  </div>
+  <div class="contact-grid">
+    <p class="contact-lead reveal">Let's connect — whether it's about a project, a collaboration, or just sharing interest in development and security.</p>
+    <div class="contact-links reveal" id="contact-links"></div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================== FOOTER -->
+<footer class="footer">
+  <p class="footer-tagline mono">DESIGN. DEVELOP. ANALYZE. INNOVATE.</p>
+  <p class="footer-meta mono">© <span id="year"></span> Fajriansyah Adithama · Developer Portfolio</p>
+</footer>
+
+<script src="assets/js/portfolio.js"></script>
+</body>
+</html>

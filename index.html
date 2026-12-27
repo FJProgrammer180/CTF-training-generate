@@ -6,6 +6,16 @@
 <title>CTF Analyst Academy - offline challenge database</title>
 <meta name="description" content="A fully offline CTF training lab: 100+ challenges across 11 categories, 5 mystery campaigns, badges, XP, writeups and a procedural practice generator. All data is fictional.">
 <link rel="stylesheet" href="assets/css/style.css">
+<script>
+  /* Apply shared theme immediately to avoid a flash of the default theme.
+     Key "ctf-theme" is shared with the Portfolio site. */
+  (function () {
+    try {
+      var t = localStorage.getItem("ctf-theme") || "white";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body data-view="dashboard">
 
@@ -33,6 +43,10 @@
 
   <div class="topbar-tools">
     <input id="global-search" class="input search" type="search" placeholder="search the database... (Enter)" aria-label="search challenges">
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="switch theme" title="Switch theme">
+      <span class="theme-ico" id="theme-ico">🌙</span>
+      <span id="theme-label">NIGHT</span>
+    </button>
     <button id="nav-daily" class="btn tiny" type="button">DAILY</button>
     <button id="nav-random" class="btn tiny ghost" type="button">RANDOM</button>
     <div class="topbar-user" id="topbar-user" hidden>
@@ -49,6 +63,7 @@
   <button class="nav-btn" data-view="practice" type="button">PRACTICE</button>
   <button class="nav-btn" data-view="badges" type="button">BADGES</button>
   <button class="nav-btn" data-view="progress" type="button">PROGRESS</button>
+  <button class="nav-btn" data-view="learning" type="button">LEARNING</button>
   <button class="nav-btn" data-view="about" type="button">ABOUT</button>
 </nav>
 
@@ -128,6 +143,7 @@
 <script src="assets/js/data/challenges-re.js"></script>
 <script src="assets/js/data/challenges-osint.js"></script>
 <script src="assets/js/data/challenges-campaigns.js"></script>
+<script src="assets/js/data/learning-path.js"></script>
 <!-- app layer -->
 <script src="assets/js/renderer.js"></script>
 <script src="assets/js/weblab.js"></script>

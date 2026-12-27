@@ -91,6 +91,7 @@ check('session user set', ctf_current_user() === 'alice');
 
 $r = ctf_attempt_login('nobody', 'correct-horse');
 check('unknown user rejected', $r[0] === false, $r);
+check('unknown login writes no store entry', !isset(ctf_read_users()['users']['nobody']));
 
 // ── Lockout after 5 failures ───────────────────────────────────────────────
 
@@ -102,6 +103,61 @@ for ($i = 0; $i < 5; $i++) {
 check('locked after 5 failures', ctf_locked());
 check('locked login returns wait message',
     ctf_attempt_login('alice', 'correct-horse')[1] === 'too many attempts - wait 30 seconds');
+
+// ── Per-account lockout (survives fresh sessions / cleared cookies) ────────
+
+ctf_logout();
+$_SESSION = [];
+// clear the tier the section above left behind so we start clean
+ctf_update_users(function (array $data) {
+    $data['users']['alice']['fails'] = 0;
+    $data['users']['alice']['locked_until'] = 0;
+    return $data;
+});
+// five wrong passwords, each in its own fresh session (session counter reset)
+for ($i = 0; $i < 5; $i++) {
+    $_SESSION = ['csrf' => $token];
+    ctf_attempt_login('alice', 'bad-acct-' . $i);
+}
+$_SESSION = ['csrf' => $token]; // fresh session: the session lock is NOT active
+$r = ctf_attempt_login('alice', 'correct-horse');
+check('account lock refuses even the correct password in a fresh session', $r[0] === false, $r);
+check('account lock message carries a wait', strpos($r[1], 'too many attempts - wait ') === 0, $r);
+
+ctf_update_users(function (array $data) {
+    $data['users']['alice']['fails'] = 0;
+    $data['users']['alice']['locked_until'] = 0;
+    return $data;
+});
+$r = ctf_attempt_login('alice', 'correct-horse');
+check('correct password accepted after the account lock clears', $r[0] === true, $r);
+$store = ctf_read_users();
+check('successful login resets the account counter',
+    (int) ($store['users']['alice']['fails'] ?? -1) === 0
+    && (int) ($store['users']['alice']['locked_until'] ?? -1) === 0);
+
+// tiered backoff: 10th fail -> 5 min, 20th -> 1 hour
+ctf_update_users(function (array $data) {
+    $data['users']['alice']['fails'] = 9;
+    $data['users']['alice']['locked_until'] = 0;
+    return $data;
+});
+$_SESSION = ['csrf' => $token];
+ctf_attempt_login('alice', 'nope-10');
+$store = ctf_read_users();
+$left10 = (int) ($store['users']['alice']['locked_until'] ?? 0) - time();
+check('10th fail locks the account for ~5 minutes', $left10 >= 240 && $left10 <= 300, $left10);
+
+ctf_update_users(function (array $data) {
+    $data['users']['alice']['fails'] = 19;
+    $data['users']['alice']['locked_until'] = 0;
+    return $data;
+});
+$_SESSION = ['csrf' => $token];
+ctf_attempt_login('alice', 'nope-20');
+$store = ctf_read_users();
+$left20 = (int) ($store['users']['alice']['locked_until'] ?? 0) - time();
+check('20th fail locks the account for ~1 hour', $left20 >= 3540 && $left20 <= 3600, $left20);
 
 // ── Guest session ──────────────────────────────────────────────────────────
 

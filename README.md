@@ -43,7 +43,22 @@ guest, CSRF-protected); signed-in visitors receive `index.html` with the
 **session display name** injected into the topbar chip (`guest#xxxx` for
 guests) and `window.__CTF_PHP__` handed to `login.js`. Accounts live in
 `data/users.json` (bcrypt hashes, flock-guarded, web-denied via
-`data/.htaccess`) - make `data/` writable. Verify the auth layer with:
+`data/.htaccess`) - make `data/` writable. **nginx/Caddy ignore
+`.htaccess`**, so add a deny rule to your server block or the store would
+be downloadable:
+
+```nginx
+location ^~ /data/ { deny all; }
+```
+
+Sign-in is double-locked: a per-session counter (5 tries -> 30 s) plus a
+per-account tiered lock stored with the account (5 fails -> 30 s,
+10 -> 5 min, 20 -> 1 h) that clearing cookies does not reset - even the
+correct password is refused while it lasts. Logout is CSRF-protected via
+the token `index.php` embeds in `__CTF_PHP__`. The register form does
+answer "username already taken" on purpose: usernames are public handles
+here, and the session lock caps how fast they can be enumerated.
+Verify the auth layer with:
 
 ```bash
 php tools/test-auth.php   # CLI suite: bcrypt store, CSRF, lockout, guest session
